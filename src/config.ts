@@ -21,7 +21,7 @@ export interface SiteConfig {
 export const siteConfig: SiteConfig = {
   brandName: 'LUVIA',
   brandSubtitle: 'Fashion Jewellery & Everyday Pieces',
-  siteUrl: 'https://maisondemo.example',
+  siteUrl: 'https://luvia.kalariapps.workers.dev',
   noindex: true,
   whatsappNumber: '917034235838',
   whatsappNumberAlt: '919562010176',
