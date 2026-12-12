@@ -1,0 +1,1307 @@
+---
+import '@fontsource/cormorant-garamond/400.css';
+import '@fontsource/cormorant-garamond/500.css';
+import '@fontsource/cormorant-garamond/600.css';
+import '@fontsource/cormorant-garamond/400-italic.css';
+import '@fontsource/inter/400.css';
+import '@fontsource/inter/500.css';
+import '@fontsource/inter/600.css';
+import '../styles/global.css';
+
+import { getImage } from 'astro:assets';
+import { siteConfig } from '../config';
+import { heroData } from '../data/home';
+import {
+  products,
+  getActiveCategories,
+  getImagesForColor,
+} from '../lib/products';
+import { resolveEditorialImage, resolveProductImage } from '../lib/productImages';
+import AnnouncementBar from '../components/AnnouncementBar.astro';
+import Header from '../components/Header.astro';
+import NavDrawer from '../components/NavDrawer.astro';
+import SearchDrawer from '../components/SearchDrawer.astro';
+import FavoritesDrawer from '../components/FavoritesDrawer.astro';
+import ProductQuickView from '../components/ProductQuickView.astro';
+import Footer from '../components/Footer.astro';
+import FloatingWhatsApp from '../components/FloatingWhatsApp.astro';
+
+interface Props {
+  title?: string;
+  description?: string;
+  ogTitle?: string;
+  ogDescription?: string;
+  ogImage?: string;
+  robots?: string;
+  hideMobileFloatingWhatsApp?: boolean;
+}
+
+const activeCategoryNames = getActiveCategories()
+  .map((category) => category.label.toLowerCase())
+  .join(', ');
+
+const {
+  title = `${siteConfig.brandName} — ${siteConfig.brandSubtitle}`,
+  description = `${siteConfig.brandName} editorial lookbook — ${activeCategoryNames || 'fashion jewellery'} ordered directly via WhatsApp.`,
+  ogTitle,
+  ogDescription,
+  ogImage,
+  robots,
+  hideMobileFloatingWhatsApp = false,
+} = Astro.props;
+
+const robotsContent = robots ?? (siteConfig.noindex ? 'noindex, nofollow' : undefined);
+
+const defaultHeroMeta = resolveEditorialImage(heroData.imageFilename);
+const defaultOgAsset = defaultHeroMeta
+  ? await getImage({ src: defaultHeroMeta, width: 960, format: 'webp' })
+  : undefined;
+
+const resolvedOgTitle = ogTitle ?? title;
+const resolvedOgDescription = ogDescription ?? description;
+const cleanPathname =
+  Astro.url.pathname === '/' ? '/' : Astro.url.pathname.replace(/\/+$/, '');
+const resolvedOgUrl = new URL(cleanPathname, siteConfig.siteUrl).toString();
+const rawOgImage = ogImage ?? defaultOgAsset?.src ?? '';
+const resolvedOgImage = rawOgImage
+  ? new URL(rawOgImage, siteConfig.siteUrl).toString()
+  : '';
+
+const clientCatalog = await Promise.all(
+  products.map(async (product) => {
+    const meta = resolveProductImage(product.images[0] ?? '');
+    let thumbUrl = '';
+    let detailUrl = '';
+
+    if (meta) {
+      const thumb = await getImage({ src: meta, width: 240, format: 'webp' });
+      const detail = await getImage({ src: meta, width: 720, format: 'webp' });
+      thumbUrl = thumb.src;
+      detailUrl = detail.src;
+    }
+
+    const colorImages: Record<string, string> = {};
+    for (const color of product.colors) {
+      const colorFile = getImagesForColor(product, color)[0];
+      const colorMeta = colorFile ? resolveProductImage(colorFile) : undefined;
+      if (colorMeta) {
+        const rendered = await getImage({ src: colorMeta, width: 720, format: 'webp' });
+        colorImages[color] = rendered.src;
+      }
+    }
+
+    return {
+      id: product.id,
+      name: product.name,
+      category: product.category,
+      price: product.price,
+      offerPrice: product.offerPrice ?? null,
+      colors: product.colors,
+      sizes: product.sizes,
+      thumbUrl,
+      detailUrl,
+      colorImages,
+      description: product.description ?? [],
+      pieces: product.pieces ?? null,
+      setType: product.setType ?? null,
+      href: `/product/${product.id}`,
+    };
+  })
+);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {robotsContent && <meta name="robots" content={robotsContent} />}
+    <meta name="theme-color" content="#FAF7F2" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    {!siteConfig.noindex && <link rel="sitemap" href="/sitemap-index.xml" />}
+    <link rel="canonical" href={resolvedOgUrl} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={siteConfig.brandName} />
+    <meta property="og:title" content={resolvedOgTitle} />
+    <meta property="og:description" content={resolvedOgDescription} />
+    <meta property="og:url" content={resolvedOgUrl} />
+    {resolvedOgImage && <meta property="og:image" content={resolvedOgImage} />}
+  </head>
+  <body class="bg-ivory text-ink antialiased selection:bg-emerald selection:text-ivory">
+    <a
+      href="#main-content"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:bg-emerald focus:text-ivory focus:px-4 focus:py-2 focus:text-xs focus:tracking-widest focus:uppercase"
+    >
+      Skip to content
+    </a>
+
+    <AnnouncementBar />
+    <Header />
+
+    <main id="main-content">
+      <slot />
+    </main>
+
+    <Footer extraMobileBottomSpace={hideMobileFloatingWhatsApp} />
+    <FloatingWhatsApp hideOnMobile={hideMobileFloatingWhatsApp} />
+
+    <NavDrawer />
+    <SearchDrawer />
+    <FavoritesDrawer />
+    <ProductQuickView />
+
+    <script
+      id="luvia-catalog-data"
+      type="application/json"
+      set:html={JSON.stringify({
+        brandName: siteConfig.brandName,
+        siteUrl: siteConfig.siteUrl,
+        whatsappNumber: siteConfig.whatsappNumber,
+        inventoryCsvUrl: siteConfig.inventoryCsvUrl,
+        currencySymbol: siteConfig.currencySymbol,
+        currencyLocale: siteConfig.currencyLocale,
+        products: clientCatalog,
+      })}
+    />
+
+    <script>
+      import {
+        fetchInventoryOnce,
+        getCurrentInventoryState,
+        resolveProductSummary,
+        resolveVariantState,
+        renderPriceMarkup,
+        formatMoney,
+        type BaseProductInfo,
+        type ResolvedPricingAndStock,
+      } from '../lib/inventory';
+
+      interface ClientProduct extends BaseProductInfo {
+        detailUrl: string;
+        colorImages: Record<string, string>;
+        description: string[];
+        pieces: number | null;
+        setType: string | null;
+      }
+
+      interface FavoriteEntry {
+        id: string;
+        color?: string;
+        size?: string;
+      }
+
+      interface CatalogBootstrap {
+        brandName: string;
+        siteUrl: string;
+        whatsappNumber: string;
+        inventoryCsvUrl: string;
+        currencySymbol: string;
+        currencyLocale: string;
+        products: ClientProduct[];
+      }
+
+      (() => {
+        const dataEl = document.getElementById('luvia-catalog-data');
+        if (!dataEl?.textContent) return;
+
+        const catalog: CatalogBootstrap = JSON.parse(dataEl.textContent);
+        const productById = new Map(catalog.products.map((p) => [p.id, p]));
+        const FAVORITES_KEY = 'luvia_favorites_v1';
+
+        const normalizeFavorite = (raw: unknown): FavoriteEntry | null => {
+          if (typeof raw === 'string') {
+            return productById.has(raw) ? { id: raw } : null;
+          }
+          if (raw && typeof raw === 'object' && 'id' in raw) {
+            const obj = raw as { id?: unknown; color?: unknown; size?: unknown };
+            if (typeof obj.id !== 'string') return null;
+            const product = productById.get(obj.id);
+            if (!product) return null;
+            const color =
+              typeof obj.color === 'string' && product.colors.includes(obj.color)
+                ? obj.color
+                : undefined;
+            const size =
+              typeof obj.size === 'string' && product.sizes.includes(obj.size)
+                ? obj.size
+                : undefined;
+            return { id: product.id, color, size };
+          }
+          return null;
+        };
+
+        const loadFavorites = (): FavoriteEntry[] => {
+          try {
+            const raw = localStorage.getItem(FAVORITES_KEY);
+            const parsed = raw ? JSON.parse(raw) : [];
+            if (!Array.isArray(parsed)) return [];
+            const seen = new Set<string>();
+            const entries: FavoriteEntry[] = [];
+            for (const item of parsed) {
+              const norm = normalizeFavorite(item);
+              if (norm && !seen.has(norm.id)) {
+                seen.add(norm.id);
+                entries.push(norm);
+              }
+            }
+            return entries;
+          } catch {
+            return [];
+          }
+        };
+
+        let favorites: FavoriteEntry[] = loadFavorites();
+
+        const saveFavorites = () => {
+          try {
+            localStorage.setItem(FAVORITES_KEY, JSON.stringify(favorites));
+          } catch {
+            // Storage disabled
+          }
+        };
+
+        const getFavoriteEntry = (id: string) => favorites.find((f) => f.id === id);
+
+        const buildProductAbsoluteUrl = (href: string) =>
+          new URL(href, catalog.siteUrl).toString();
+
+        const buildWaUrl = (message: string) => {
+          const cleanPhone = catalog.whatsappNumber.replace(/[^\dA-Za-z]/g, '');
+          return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
+        };
+
+        const fmtPrice = (amount: number) =>
+          formatMoney(amount, catalog.currencySymbol, catalog.currencyLocale);
+
+        const buildItemWaUrl = (
+          p: ClientProduct,
+          effectivePrice: number,
+          color?: string,
+          size?: string
+        ) => {
+          const parts = [color ? `Finish: ${color}` : null, size ? `Size: ${size}` : null].filter(Boolean);
+          const suffix = parts.length ? ` (${parts.join(', ')})` : '';
+          const link = buildProductAbsoluteUrl(p.href);
+          return buildWaUrl(
+            `Hello ${catalog.brandName}, is ${p.name} [${p.id}]${suffix} — ${fmtPrice(effectivePrice)} available? ${link}`
+          );
+        };
+
+        const stockClassForKind = (kind: ResolvedPricingAndStock['statusKind']) => {
+          if (kind === 'sold_out') return 'text-ink-muted';
+          if (kind === 'low') return 'text-emerald';
+          if (kind === 'in_stock') return 'text-emerald';
+          return 'text-ink-muted';
+        };
+
+        const applyCardInventory = () => {
+          const store = getCurrentInventoryState();
+
+          catalog.products.forEach((product) => {
+            const summary = resolveProductSummary(store, product);
+            const priceHtml = renderPriceMarkup(
+              summary,
+              catalog.currencySymbol,
+              catalog.currencyLocale,
+              'sm'
+            );
+            const priceHtmlXs = renderPriceMarkup(
+              summary,
+              catalog.currencySymbol,
+              catalog.currencyLocale,
+              'xs'
+            );
+
+            // Update card price slots
+            document.querySelectorAll<HTMLElement>(`[data-card-price="${product.id}"]`).forEach((el) => {
+              const isXs = Boolean(el.closest('#shop-the-look, #desktop-nav-dropdown'));
+              el.innerHTML = isXs ? priceHtmlXs : priceHtml;
+            });
+
+            // Update effective price data attribute for filters & sort
+            document
+              .querySelectorAll<HTMLElement>(`[data-product-card][data-product-id="${product.id}"]`)
+              .forEach((card) => {
+                card.dataset.effectivePrice = String(summary.effectivePrice);
+              });
+
+            // Update card stock labels
+            document.querySelectorAll<HTMLElement>(`[data-card-stock="${product.id}"]`).forEach((el) => {
+              el.textContent = summary.statusLabel;
+              el.className = `mt-1.5 text-[10px] font-medium tracking-[0.14em] uppercase ${stockClassForKind(summary.statusKind)}`;
+            });
+
+            // Update card WhatsApp link or disable if completely sold out
+            document
+              .querySelectorAll<HTMLAnchorElement>(`[data-card-whatsapp="${product.id}"]`)
+              .forEach((link) => {
+                if (!summary.canBuy) {
+                  link.setAttribute('aria-disabled', 'true');
+                  link.removeAttribute('href');
+                  link.textContent = 'Sold Out';
+                  link.classList.add('opacity-45', 'pointer-events-none', 'no-underline');
+                } else {
+                  link.removeAttribute('aria-disabled');
+                  link.href = buildItemWaUrl(product, summary.effectivePrice);
+                  link.textContent = link.closest('#shop-the-look') ? 'Order' : 'WhatsApp';
+                  link.classList.remove('opacity-45', 'pointer-events-none', 'no-underline');
+                }
+              });
+          });
+
+          if (document.getElementById('search-drawer')?.getAttribute('data-open') === 'true') {
+            renderSearchResults();
+          }
+          if (document.getElementById('favorites-drawer')?.getAttribute('data-open') === 'true') {
+            renderFavoritesDrawer();
+          }
+          if (document.getElementById('quickview-modal')?.getAttribute('data-open') === 'true') {
+            refreshQuickViewState();
+          }
+        };
+
+        // Sticky transparent-to-solid header
+        const siteHeader = document.getElementById('site-header');
+        const syncHeaderScroll = () => {
+          if (!siteHeader) return;
+          siteHeader.dataset.scrolled = window.scrollY > 12 ? 'true' : 'false';
+        };
+        syncHeaderScroll();
+        window.addEventListener('scroll', syncHeaderScroll, { passive: true });
+
+        // Floating WhatsApp tucking when footer is visible or modal/drawer open
+        const floatingWa = document.getElementById('floating-whatsapp');
+        const siteFooter = document.getElementById('site-footer');
+        let footerVisible = false;
+        let activeDrawer: HTMLElement | null = null;
+
+        const syncFloatingWa = () => {
+          if (!floatingWa) return;
+          const shouldTuck = footerVisible || Boolean(activeDrawer);
+          floatingWa.dataset.tucked = shouldTuck ? 'true' : 'false';
+        };
+
+        if (siteFooter && 'IntersectionObserver' in window) {
+          const footerObserver = new IntersectionObserver(
+            (entries) => {
+              footerVisible = entries.some((entry) => entry.isIntersecting);
+              syncFloatingWa();
+            },
+            { threshold: 0.05 }
+          );
+          footerObserver.observe(siteFooter);
+        }
+
+        // Desktop hover/keyboard dropdown
+        const dropdownEl = document.getElementById('desktop-nav-dropdown');
+        const navTriggers = document.querySelectorAll<HTMLAnchorElement>('[data-desktop-nav-trigger]');
+        const navPanels = document.querySelectorAll<HTMLElement>('[data-desktop-nav-panel]');
+        let activeDesktopKey: string | null = null;
+        let closeDropdownTimer: number | null = null;
+        let suppressFocusOpen = false;
+
+        const cancelDropdownClose = () => {
+          if (closeDropdownTimer !== null) {
+            window.clearTimeout(closeDropdownTimer);
+            closeDropdownTimer = null;
+          }
+        };
+
+        const closeDesktopDropdown = (returnFocus = false) => {
+          cancelDropdownClose();
+          const prevKey = activeDesktopKey;
+          activeDesktopKey = null;
+
+          if (siteHeader) siteHeader.dataset.dropdownOpen = 'false';
+          if (dropdownEl) {
+            dropdownEl.dataset.open = 'false';
+            dropdownEl.setAttribute('aria-hidden', 'true');
+          }
+
+          navTriggers.forEach((link) => {
+            link.setAttribute('aria-expanded', 'false');
+            link.classList.remove('border-emerald', 'text-emerald');
+            link.classList.add('border-transparent');
+          });
+          navPanels.forEach((panel) => {
+            panel.hidden = true;
+          });
+
+          if (returnFocus && prevKey) {
+            suppressFocusOpen = true;
+            document.querySelector<HTMLAnchorElement>(`[data-desktop-nav-trigger="${prevKey}"]`)?.focus();
+            suppressFocusOpen = false;
+          }
+        };
+
+        const openDesktopDropdown = (key: string) => {
+          cancelDropdownClose();
+          activeDesktopKey = key;
+
+          if (siteHeader) siteHeader.dataset.dropdownOpen = 'true';
+          if (dropdownEl) {
+            dropdownEl.dataset.open = 'true';
+            dropdownEl.setAttribute('aria-hidden', 'false');
+          }
+
+          navTriggers.forEach((link) => {
+            const match = link.getAttribute('data-desktop-nav-trigger') === key;
+            link.setAttribute('aria-expanded', match ? 'true' : 'false');
+            link.classList.toggle('border-emerald', match);
+            link.classList.toggle('text-emerald', match);
+            link.classList.toggle('border-transparent', !match);
+          });
+
+          navPanels.forEach((panel) => {
+            panel.hidden = panel.getAttribute('data-desktop-nav-panel') !== key;
+          });
+        };
+
+        const scheduleDesktopDropdownClose = () => {
+          cancelDropdownClose();
+          closeDropdownTimer = window.setTimeout(() => {
+            closeDesktopDropdown(false);
+          }, 140);
+        };
+
+        navTriggers.forEach((link) => {
+          const key = link.getAttribute('data-desktop-nav-trigger') || 'all';
+
+          link.addEventListener('mouseenter', () => {
+            openDesktopDropdown(key);
+          });
+
+          link.addEventListener('focus', () => {
+            if (!suppressFocusOpen) {
+              openDesktopDropdown(key);
+            }
+          });
+
+          link.addEventListener('click', (e) => {
+            const isTouch = window.matchMedia('(hover: none)').matches;
+            if (isTouch && activeDesktopKey !== key) {
+              e.preventDefault();
+              openDesktopDropdown(key);
+              return;
+            }
+            closeDesktopDropdown(false);
+          });
+
+          link.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowDown') {
+              e.preventDefault();
+              openDesktopDropdown(key);
+              const firstAction = dropdownEl?.querySelector<HTMLElement>(
+                `[data-desktop-nav-panel="${key}"] a, [data-desktop-nav-panel="${key}"] button`
+              );
+              firstAction?.focus();
+            }
+          });
+        });
+
+        siteHeader?.addEventListener('mouseleave', scheduleDesktopDropdownClose);
+        siteHeader?.addEventListener('mouseenter', cancelDropdownClose);
+        dropdownEl?.addEventListener('mouseenter', cancelDropdownClose);
+        dropdownEl?.addEventListener('mouseleave', scheduleDesktopDropdownClose);
+
+        siteHeader?.addEventListener('focusout', (e) => {
+          const next = e.relatedTarget as Node | null;
+          if (!next || !siteHeader.contains(next)) {
+            closeDesktopDropdown(false);
+          }
+        });
+
+        document.addEventListener('click', (e) => {
+          if (activeDesktopKey && siteHeader && !siteHeader.contains(e.target as Node)) {
+            closeDesktopDropdown(false);
+          }
+        });
+
+        document.querySelectorAll<HTMLElement>('[data-dropdown-link]').forEach((el) => {
+          el.addEventListener('click', () => closeDesktopDropdown(false));
+        });
+
+        // Smooth animated drawer management + body scroll lock
+        const drawerIds = ['nav-drawer', 'search-drawer', 'favorites-drawer', 'quickview-modal'];
+        let lastFocused: HTMLElement | null = null;
+
+        const closeAllDrawers = () => {
+          drawerIds.forEach((id) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.setAttribute('data-open', 'false');
+            el.setAttribute('aria-hidden', 'true');
+            el.setAttribute('inert', '');
+          });
+          document.querySelectorAll<HTMLElement>('[data-open-drawer]').forEach((btn) => {
+            btn.setAttribute('aria-expanded', 'false');
+          });
+          document.body.style.overflow = '';
+          activeDrawer = null;
+          syncFloatingWa();
+          if (lastFocused) {
+            lastFocused.focus();
+            lastFocused = null;
+          }
+        };
+
+        const openDrawer = (id: string) => {
+          closeDesktopDropdown(false);
+          const previousFocus = document.activeElement as HTMLElement | null;
+          closeAllDrawers();
+          const el = document.getElementById(id);
+          if (!el) return;
+          lastFocused = previousFocus;
+          el.removeAttribute('inert');
+          el.setAttribute('aria-hidden', 'false');
+          requestAnimationFrame(() => {
+            el.setAttribute('data-open', 'true');
+          });
+          activeDrawer = el;
+          document.body.style.overflow = 'hidden';
+          syncFloatingWa();
+
+          document.querySelectorAll<HTMLElement>(`[data-open-drawer="${id}"]`).forEach((btn) => {
+            btn.setAttribute('aria-expanded', 'true');
+          });
+
+          if (id === 'search-drawer') {
+            renderSearchResults();
+            setTimeout(() => document.getElementById('catalog-search-input')?.focus(), 40);
+          } else if (id === 'favorites-drawer') {
+            renderFavoritesDrawer();
+            setTimeout(() => el.querySelector<HTMLElement>('[data-close-drawer]')?.focus(), 40);
+          } else {
+            setTimeout(() => el.querySelector<HTMLElement>('[data-close-drawer]')?.focus(), 40);
+          }
+        };
+
+        document.querySelectorAll<HTMLElement>('[data-open-drawer]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const target = btn.getAttribute('data-open-drawer');
+            if (target) openDrawer(target);
+          });
+        });
+
+        document.querySelectorAll<HTMLElement>('[data-close-drawer], [data-drawer-backdrop]').forEach((el) => {
+          el.addEventListener('click', closeAllDrawers);
+        });
+
+        document.querySelectorAll<HTMLElement>('[data-drawer-link]').forEach((link) => {
+          link.addEventListener('click', () => {
+            closeAllDrawers();
+          });
+        });
+
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            if (activeDrawer) {
+              closeAllDrawers();
+            } else if (activeDesktopKey) {
+              closeDesktopDropdown(true);
+            }
+          }
+        });
+
+        // Home page New Arrivals category filter tabs
+        const homeGrid = document.getElementById('new-arrivals-grid');
+        if (homeGrid) {
+          const filterButtons = document.querySelectorAll<HTMLButtonElement>('[data-filter-category]');
+          const homeCards = homeGrid.querySelectorAll<HTMLElement>('[data-product-card]');
+
+          const applyCategoryFilter = (category: string) => {
+            filterButtons.forEach((btn) => {
+              const isSelected = btn.getAttribute('data-filter-category') === category;
+              btn.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+              btn.classList.toggle('border-emerald', isSelected);
+              btn.classList.toggle('text-ink', isSelected);
+              btn.classList.toggle('border-transparent', !isSelected);
+              btn.classList.toggle('text-ink-muted', !isSelected);
+            });
+
+            homeCards.forEach((card) => {
+              const cardCat = card.getAttribute('data-product-category');
+              card.hidden = !(category === 'all' || cardCat === category);
+            });
+          };
+
+          filterButtons.forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const cat = btn.getAttribute('data-filter-category') || 'all';
+              applyCategoryFilter(cat);
+            });
+          });
+        }
+
+        // Favorites state sync
+        const syncFavoritesUI = () => {
+          document.querySelectorAll<HTMLElement>('[data-favorites-count]').forEach((el) => {
+            el.textContent = String(favorites.length);
+          });
+
+          document.querySelectorAll<HTMLButtonElement>('[data-toggle-favorite]').forEach((btn) => {
+            const id = btn.getAttribute('data-toggle-favorite') || '';
+            const saved = Boolean(getFavoriteEntry(id));
+            btn.setAttribute('aria-pressed', saved ? 'true' : 'false');
+            const svg = btn.querySelector<SVGElement>('[data-heart-icon]');
+            if (svg) {
+              svg.setAttribute('fill', saved ? '#0F3D3E' : 'none');
+              svg.setAttribute('stroke', saved ? '#0F3D3E' : 'currentColor');
+            }
+          });
+        };
+
+        const toggleFavorite = (id: string, color?: string, size?: string) => {
+          const product = productById.get(id);
+          if (!product) return;
+          if (getFavoriteEntry(id)) {
+            favorites = favorites.filter((item) => item.id !== id);
+          } else {
+            const resolvedColor = color ?? (product.colors.length === 1 ? product.colors[0] : undefined);
+            const resolvedSize = size ?? (product.sizes.length === 1 ? product.sizes[0] : undefined);
+            const validColor = resolvedColor && product.colors.includes(resolvedColor) ? resolvedColor : undefined;
+            const validSize = resolvedSize && product.sizes.includes(resolvedSize) ? resolvedSize : undefined;
+            favorites = [...favorites, { id, color: validColor, size: validSize }];
+          }
+          saveFavorites();
+          syncFavoritesUI();
+          if (document.getElementById('favorites-drawer')?.getAttribute('data-open') === 'true') {
+            renderFavoritesDrawer();
+          }
+          if (qvCurrentId === id) {
+            updateQuickViewFavoriteBtn();
+          }
+        };
+
+        const updateFavoriteSelection = (id: string, color?: string, size?: string) => {
+          const entry = getFavoriteEntry(id);
+          const product = productById.get(id);
+          if (!entry || !product) return;
+          if (color !== undefined) {
+            entry.color = color && product.colors.includes(color) ? color : undefined;
+          }
+          if (size !== undefined) {
+            entry.size = size && product.sizes.includes(size) ? size : undefined;
+          }
+          saveFavorites();
+        };
+
+        document.querySelectorAll<HTMLButtonElement>('[data-toggle-favorite]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-toggle-favorite');
+            if (!id) return;
+            const color = btn.dataset.selectedColor || undefined;
+            const size = btn.dataset.selectedSize || undefined;
+            toggleFavorite(id, color, size);
+          });
+        });
+
+        window.addEventListener('luvia:pdp-selection-change', (ev) => {
+          const detail = (ev as CustomEvent<{ id: string; color?: string; size?: string }>).detail;
+          if (!detail?.id) return;
+          updateFavoriteSelection(detail.id, detail.color, detail.size);
+        });
+
+        // Search Drawer rendering & exact product code navigation
+        const searchForm = document.getElementById('catalog-search-form');
+        const searchInput = document.getElementById('catalog-search-input') as HTMLInputElement | null;
+        const searchGrid = document.getElementById('search-results-grid');
+        const searchEmpty = document.getElementById('search-empty-state');
+        const searchCount = document.querySelector<HTMLElement>('[data-search-count]');
+
+        const renderSearchResults = () => {
+          if (!searchGrid || !searchEmpty) return;
+          const store = getCurrentInventoryState();
+          const query = (searchInput?.value || '').trim().toLowerCase();
+          const words = query ? query.split(/\s+/) : [];
+          const matches = catalog.products.filter((p) => {
+            if (words.length === 0) return true;
+            const searchableText = [p.name, p.id, p.category, ...p.colors]
+              .join(' ')
+              .toLowerCase();
+            return words.every((word) => searchableText.includes(word));
+          });
+
+          if (searchCount) {
+            searchCount.textContent = `${matches.length} ${matches.length === 1 ? 'piece' : 'pieces'}`;
+          }
+
+          searchGrid.innerHTML = '';
+          searchEmpty.hidden = matches.length > 0;
+
+          matches.forEach((p) => {
+            const summary = resolveProductSummary(store, p);
+            const card = document.createElement('div');
+            card.className = 'flex items-center gap-3.5 py-3 border-b border-ink/10';
+            card.innerHTML = `
+              <a href="${p.href}" class="w-16 aspect-[4/5] bg-ivory-deep overflow-hidden shrink-0 border border-ink/5">
+                ${p.thumbUrl ? `<img src="${p.thumbUrl}" alt="${p.name}" class="w-full h-full object-cover" loading="lazy" />` : ''}
+              </a>
+              <div class="min-w-0 flex-1">
+                <p class="text-[10px] tracking-[0.18em] uppercase text-gold-text">${p.id} · ${p.category}</p>
+                <a href="${p.href}" class="font-editorial text-lg text-ink hover:text-emerald flex items-center leading-snug w-full min-h-[44px] py-1">
+                  ${p.name}
+                </a>
+                <div>${renderPriceMarkup(summary, catalog.currencySymbol, catalog.currencyLocale, 'xs')}</div>
+                <p class="text-[10px] tracking-[0.14em] uppercase ${stockClassForKind(summary.statusKind)} mt-0.5">${summary.statusLabel}</p>
+              </div>
+            `;
+            searchGrid.appendChild(card);
+          });
+        };
+
+        const tryNavigateExactCode = () => {
+          const query = (searchInput?.value || '').trim().toLowerCase();
+          if (!query) return false;
+          const exactMatch = catalog.products.find((p) => p.id.toLowerCase() === query);
+          if (exactMatch) {
+            closeAllDrawers();
+            window.location.assign(exactMatch.href);
+            return true;
+          }
+          return false;
+        };
+
+        searchInput?.addEventListener('input', renderSearchResults);
+
+        searchInput?.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            tryNavigateExactCode();
+          }
+        });
+
+        searchForm?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          tryNavigateExactCode();
+        });
+
+        // Favorites Drawer rendering
+        const favList = document.getElementById('favorites-list');
+        const favEmpty = document.getElementById('favorites-empty');
+        const favFooter = document.getElementById('favorites-footer');
+        const favHint = document.getElementById('favorites-selection-hint');
+        const favAllWa = document.getElementById('favorites-whatsapp-all') as HTMLAnchorElement | null;
+
+        const showFavHint = (msg: string) => {
+          if (!favHint) return;
+          favHint.textContent = msg;
+          favHint.hidden = false;
+        };
+
+        const clearFavHint = () => {
+          if (!favHint) return;
+          favHint.textContent = '';
+          favHint.hidden = true;
+        };
+
+        const syncFavoritesAllHref = (savedRows: Array<{ entry: FavoriteEntry; product: ClientProduct }>) => {
+          if (!favAllWa || savedRows.length === 0) return;
+          const store = getCurrentInventoryState();
+          let anySoldOut = false;
+
+          const lines = savedRows.map(({ entry, product }, idx) => {
+            const state = resolveVariantState(store, product, entry.color, entry.size);
+            if (!state.canBuy) anySoldOut = true;
+            const parts = [
+              entry.color ? `Finish: ${entry.color}` : null,
+              entry.size ? `Size: ${entry.size}` : null,
+            ].filter(Boolean);
+            const suffix = parts.length ? ` (${parts.join(', ')})` : '';
+            const url = buildProductAbsoluteUrl(product.href);
+            return `${idx + 1}. ${product.name} [${product.id}]${suffix} — ${fmtPrice(state.effectivePrice)} — ${url}`;
+          });
+
+          if (anySoldOut) {
+            favAllWa.setAttribute('aria-disabled', 'true');
+            favAllWa.classList.add('opacity-55');
+          } else {
+            favAllWa.removeAttribute('aria-disabled');
+            favAllWa.classList.remove('opacity-55');
+          }
+
+          const message = `Hello ${catalog.brandName}, are these saved pieces available?\n${lines.join('\n')}`;
+          favAllWa.href = buildWaUrl(message);
+        };
+
+        favAllWa?.addEventListener('click', (e) => {
+          const store = getCurrentInventoryState();
+          const savedRows = favorites
+            .map((entry) => {
+              const product = productById.get(entry.id);
+              return product ? { entry, product } : null;
+            })
+            .filter((item): item is { entry: FavoriteEntry; product: ClientProduct } => Boolean(item));
+
+          const incomplete = savedRows.find(({ entry }) => !entry.color || !entry.size);
+          if (incomplete) {
+            e.preventDefault();
+            const missing =
+              !incomplete.entry.color && !incomplete.entry.size
+                ? 'finish and size'
+                : !incomplete.entry.color
+                  ? 'finish'
+                  : 'size';
+            showFavHint(`Please choose a ${missing} for ${incomplete.product.name} before sending on WhatsApp.`);
+            const targetSelect = favList?.querySelector<HTMLSelectElement>(
+              !incomplete.entry.color
+                ? `[data-fav-color="${incomplete.product.id}"]`
+                : `[data-fav-size="${incomplete.product.id}"]`
+            );
+            targetSelect?.focus();
+            return;
+          }
+
+          const soldOutItem = savedRows.find(
+            ({ entry, product }) => !resolveVariantState(store, product, entry.color, entry.size).canBuy
+          );
+          if (soldOutItem) {
+            e.preventDefault();
+            showFavHint(
+              `${soldOutItem.product.name} (${soldOutItem.entry.color}, ${soldOutItem.entry.size}) is sold out. Choose another finish/size or remove it.`
+            );
+            return;
+          }
+
+          clearFavHint();
+        });
+
+        const renderFavoritesDrawer = () => {
+          if (!favList || !favEmpty || !favFooter) return;
+          const store = getCurrentInventoryState();
+          favList.innerHTML = '';
+          clearFavHint();
+
+          const savedRows = favorites
+            .map((entry) => {
+              const product = productById.get(entry.id);
+              return product ? { entry, product } : null;
+            })
+            .filter((item): item is { entry: FavoriteEntry; product: ClientProduct } => Boolean(item));
+
+          favEmpty.hidden = savedRows.length > 0;
+          favFooter.hidden = savedRows.length === 0;
+
+          syncFavoritesAllHref(savedRows);
+
+          savedRows.forEach(({ entry, product: p }) => {
+            const state = resolveVariantState(store, p, entry.color, entry.size);
+            const row = document.createElement('div');
+            row.className = 'py-4 space-y-3';
+            const colorOptions = p.colors
+              .map(
+                (c) => `<option value="${c}" ${entry.color === c ? 'selected' : ''}>${c}</option>`
+              )
+              .join('');
+            const sizeOptions = p.sizes
+              .map((s) => {
+                const sizeState = entry.color ? resolveVariantState(store, p, entry.color, s) : null;
+                const soldTag = sizeState && !sizeState.canBuy ? ' (Sold Out)' : '';
+                return `<option value="${s}" ${entry.size === s ? 'selected' : ''}>${s}${soldTag}</option>`;
+              })
+              .join('');
+
+            row.innerHTML = `
+              <div class="flex items-start justify-between gap-3">
+                <div class="flex items-start gap-3.5 min-w-0 flex-1">
+                  <a href="${p.href}" class="w-16 aspect-[4/5] bg-ivory-deep overflow-hidden shrink-0 border border-ink/5">
+                    ${p.thumbUrl ? `<img src="${p.thumbUrl}" alt="${p.name}" class="w-full h-full object-cover" />` : ''}
+                  </a>
+                  <div class="min-w-0 flex-1">
+                    <p class="text-[10px] tracking-[0.18em] uppercase text-gold-text">${p.id}</p>
+                    <a href="${p.href}" class="font-editorial text-xl text-ink hover:text-emerald flex items-center leading-snug w-full min-h-[44px] py-1">
+                      ${p.name}
+                    </a>
+                    <div data-fav-price="${p.id}">${renderPriceMarkup(state, catalog.currencySymbol, catalog.currencyLocale, 'xs')}</div>
+                    <p data-fav-stock="${p.id}" class="mt-1 text-[10px] font-medium tracking-[0.14em] uppercase ${stockClassForKind(state.statusKind)}">${state.statusLabel}</p>
+                  </div>
+                </div>
+                <button type="button" data-fav-remove="${p.id}" aria-label="Remove ${p.name} from favorites" class="inline-flex items-center justify-center min-h-[44px] min-w-[44px] text-ink-muted hover:text-ink cursor-pointer shrink-0">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+                    <line x1="6" y1="6" x2="18" y2="18" />
+                    <line x1="18" y1="6" x2="6" y2="18" />
+                  </svg>
+                </button>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2">
+                <select data-fav-color="${p.id}" aria-label="Choose finish for ${p.name}" class="min-h-[44px] px-2.5 bg-ivory border border-ink/20 text-xs text-ink focus:outline-none focus:border-emerald">
+                  <option value="">Choose finish</option>
+                  ${colorOptions}
+                </select>
+                <select data-fav-size="${p.id}" aria-label="Choose size for ${p.name}" class="min-h-[44px] px-2.5 bg-ivory border border-ink/20 text-xs text-ink focus:outline-none focus:border-emerald">
+                  <option value="">Choose size</option>
+                  ${sizeOptions}
+                </select>
+              </div>
+
+              <p data-fav-row-hint="${p.id}" hidden class="text-xs text-emerald bg-ivory-deep border-l-2 border-gold px-3 py-1.5"></p>
+
+              <div>
+                <a href="${buildItemWaUrl(p, state.effectivePrice, entry.color, entry.size)}" data-fav-buy="${p.id}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center min-h-[44px] text-[10px] tracking-[0.18em] uppercase text-emerald underline underline-offset-4 decoration-gold/60 ${!state.canBuy ? 'opacity-45 pointer-events-none no-underline text-ink-muted' : ''}" ${!state.canBuy ? 'aria-disabled="true"' : ''}>
+                  ${state.canBuy ? 'Buy on WhatsApp' : 'Sold Out'}
+                </a>
+              </div>
+            `;
+
+            const colorSelect = row.querySelector<HTMLSelectElement>(`[data-fav-color="${p.id}"]`);
+            const sizeSelect = row.querySelector<HTMLSelectElement>(`[data-fav-size="${p.id}"]`);
+            const rowBuyLink = row.querySelector<HTMLAnchorElement>(`[data-fav-buy="${p.id}"]`);
+            const rowHint = row.querySelector<HTMLElement>(`[data-fav-row-hint="${p.id}"]`);
+            const rowPrice = row.querySelector<HTMLElement>(`[data-fav-price="${p.id}"]`);
+            const rowStock = row.querySelector<HTMLElement>(`[data-fav-stock="${p.id}"]`);
+
+            const syncRow = () => {
+              const currentStore = getCurrentInventoryState();
+              updateFavoriteSelection(p.id, colorSelect?.value || '', sizeSelect?.value || '');
+
+              if (sizeSelect) {
+                Array.from(sizeSelect.options).forEach((opt) => {
+                  if (!opt.value) return;
+                  const sState = entry.color ? resolveVariantState(currentStore, p, entry.color, opt.value) : null;
+                  opt.textContent = sState && !sState.canBuy ? `${opt.value} (Sold Out)` : opt.value;
+                });
+              }
+
+              const nextState = resolveVariantState(currentStore, p, entry.color, entry.size);
+              if (rowPrice) {
+                rowPrice.innerHTML = renderPriceMarkup(
+                  nextState,
+                  catalog.currencySymbol,
+                  catalog.currencyLocale,
+                  'xs'
+                );
+              }
+              if (rowStock) {
+                rowStock.textContent = nextState.statusLabel;
+                rowStock.className = `mt-1 text-[10px] font-medium tracking-[0.14em] uppercase ${stockClassForKind(nextState.statusKind)}`;
+              }
+              if (rowBuyLink) {
+                if (!nextState.canBuy) {
+                  rowBuyLink.setAttribute('aria-disabled', 'true');
+                  rowBuyLink.removeAttribute('href');
+                  rowBuyLink.textContent = 'Sold Out';
+                  rowBuyLink.className =
+                    'inline-flex items-center min-h-[44px] text-[10px] tracking-[0.18em] uppercase text-ink-muted opacity-45 pointer-events-none';
+                } else {
+                  rowBuyLink.removeAttribute('aria-disabled');
+                  rowBuyLink.href = buildItemWaUrl(p, nextState.effectivePrice, entry.color, entry.size);
+                  rowBuyLink.textContent = 'Buy on WhatsApp';
+                  rowBuyLink.className =
+                    'inline-flex items-center min-h-[44px] text-[10px] tracking-[0.18em] uppercase text-emerald underline underline-offset-4 decoration-gold/60';
+                }
+              }
+              if (rowHint && entry.color && entry.size && nextState.canBuy) {
+                rowHint.hidden = true;
+                rowHint.textContent = '';
+              }
+              if (savedRows.every((r) => r.entry.color && r.entry.size)) {
+                clearFavHint();
+              }
+              syncFavoritesAllHref(savedRows);
+            };
+
+            colorSelect?.addEventListener('change', syncRow);
+            sizeSelect?.addEventListener('change', syncRow);
+
+            rowBuyLink?.addEventListener('click', (e) => {
+              const currentStore = getCurrentInventoryState();
+              const nextState = resolveVariantState(currentStore, p, entry.color, entry.size);
+              if (!nextState.canBuy) {
+                e.preventDefault();
+                return;
+              }
+              if (!entry.color || !entry.size) {
+                e.preventDefault();
+                const missing =
+                  !entry.color && !entry.size
+                    ? 'finish and size'
+                    : !entry.color
+                      ? 'finish'
+                      : 'size';
+                if (rowHint) {
+                  rowHint.textContent = `Please choose a ${missing} before messaging on WhatsApp.`;
+                  rowHint.hidden = false;
+                }
+                (!entry.color ? colorSelect : sizeSelect)?.focus();
+              }
+            });
+
+            row.querySelector<HTMLElement>('[data-fav-remove]')?.addEventListener('click', () => {
+              toggleFavorite(p.id);
+            });
+            favList.appendChild(row);
+          });
+        };
+
+        // Quick View Modal
+        let qvCurrentId = '';
+        let qvSelectedColor = '';
+        let qvSelectedSize = '';
+
+        const qvImg = document.getElementById('qv-image') as HTMLImageElement | null;
+        const qvMeta = document.getElementById('qv-meta');
+        const qvTitle = document.getElementById('qv-title');
+        const qvPrice = document.getElementById('qv-price');
+        const qvStock = document.getElementById('qv-stock-status');
+        const qvDetailsTags = document.getElementById('qv-details-tags');
+        const qvColorLabel = document.getElementById('qv-color-label');
+        const qvSizeLabel = document.getElementById('qv-size-label');
+        const qvColors = document.getElementById('qv-colors');
+        const qvSizes = document.getElementById('qv-sizes');
+        const qvHint = document.getElementById('qv-selection-hint');
+        const qvWaLink = document.getElementById('qv-whatsapp-link') as HTMLAnchorElement | null;
+        const qvFavBtn = document.getElementById('qv-favorite-btn');
+        const qvFullLink = document.getElementById('qv-full-link') as HTMLAnchorElement | null;
+
+        const updateQuickViewFavoriteBtn = () => {
+          if (!qvFavBtn) return;
+          qvFavBtn.textContent = getFavoriteEntry(qvCurrentId) ? 'Saved' : 'Save';
+        };
+
+        const renderQuickViewSizes = (product: ClientProduct) => {
+          if (!qvSizes) return;
+          const store = getCurrentInventoryState();
+          qvSizes.innerHTML = '';
+
+          product.sizes.forEach((size) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            const sizeState = qvSelectedColor
+              ? resolveVariantState(store, product, qvSelectedColor, size)
+              : null;
+            const isSoldOut = Boolean(sizeState && !sizeState.canBuy);
+            const active = size === qvSelectedSize;
+
+            btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+            btn.setAttribute(
+              'aria-label',
+              isSoldOut ? `Size ${size} — Sold Out` : `Size ${size}`
+            );
+
+            btn.innerHTML = isSoldOut
+              ? `<span class="line-through">${size}</span><span class="block text-[8px] tracking-[0.12em] uppercase">Sold Out</span>`
+              : `<span>${size}</span>`;
+
+            btn.className = `min-h-[44px] min-w-[52px] px-3 py-1 text-xs tracking-[0.12em] uppercase border transition-colors cursor-pointer flex flex-col items-center justify-center leading-tight ${
+              active
+                ? isSoldOut
+                  ? 'border-ink bg-ink text-ivory'
+                  : 'border-emerald bg-emerald text-ivory'
+                : isSoldOut
+                  ? 'border-ink/15 text-ink-muted/70 hover:border-ink/40'
+                  : 'border-ink/20 text-ink hover:border-emerald'
+            }`;
+
+            btn.addEventListener('click', () => {
+              qvSelectedSize = size;
+              if (qvSizeLabel) {
+                qvSizeLabel.textContent = size;
+                qvSizeLabel.className = 'text-xs text-ink';
+              }
+              renderQuickViewSizes(product);
+              refreshQuickViewState();
+            });
+            qvSizes.appendChild(btn);
+          });
+        };
+
+        const refreshQuickViewState = () => {
+          const product = productById.get(qvCurrentId);
+          if (!product) return;
+          const store = getCurrentInventoryState();
+          const state = resolveVariantState(store, product, qvSelectedColor, qvSelectedSize);
+
+          if (qvPrice) {
+            qvPrice.innerHTML = renderPriceMarkup(
+              state,
+              catalog.currencySymbol,
+              catalog.currencyLocale,
+              'lg'
+            );
+          }
+          if (qvStock) {
+            qvStock.textContent = state.statusLabel;
+            qvStock.className = `mt-2 text-[11px] font-medium tracking-[0.16em] uppercase ${stockClassForKind(state.statusKind)}`;
+          }
+
+          renderQuickViewSizes(product);
+
+          if (qvWaLink) {
+            if (qvSelectedColor && qvSelectedSize && !state.canBuy) {
+              qvWaLink.setAttribute('aria-disabled', 'true');
+              qvWaLink.removeAttribute('href');
+              qvWaLink.textContent = 'Sold Out';
+              qvWaLink.className =
+                'inline-flex items-center justify-center w-full min-h-[48px] px-5 bg-ink/15 text-ink-muted text-[11px] font-medium tracking-[0.2em] uppercase pointer-events-none';
+            } else {
+              qvWaLink.removeAttribute('aria-disabled');
+              qvWaLink.href = buildItemWaUrl(
+                product,
+                state.effectivePrice,
+                qvSelectedColor || undefined,
+                qvSelectedSize || undefined
+              );
+              qvWaLink.textContent = 'Buy on WhatsApp';
+              qvWaLink.className =
+                'inline-flex items-center justify-center w-full min-h-[48px] px-5 bg-emerald text-ivory text-[11px] font-medium tracking-[0.2em] uppercase hover:bg-emerald-dark transition-colors';
+            }
+          }
+
+          if (qvHint && qvSelectedColor && qvSelectedSize && state.canBuy) {
+            qvHint.hidden = true;
+            qvHint.textContent = '';
+          }
+        };
+
+        const openQuickView = (id: string) => {
+          const product = productById.get(id);
+          if (!product) return;
+
+          const existingFav = getFavoriteEntry(id);
+          qvCurrentId = product.id;
+          qvSelectedColor = existingFav?.color || (product.colors.length === 1 ? product.colors[0] : '');
+          qvSelectedSize = existingFav?.size || (product.sizes.length === 1 ? product.sizes[0] : '');
+
+          if (qvImg) {
+            const colorImg = qvSelectedColor ? product.colorImages[qvSelectedColor] : '';
+            qvImg.src = colorImg || product.detailUrl || product.thumbUrl || '';
+            qvImg.alt = `${product.name}${qvSelectedColor ? ` in ${qvSelectedColor}` : ''}`;
+          }
+          if (qvMeta) qvMeta.textContent = `${product.id} · ${product.category}`;
+          if (qvTitle) qvTitle.textContent = product.name;
+          if (qvDetailsTags) {
+            qvDetailsTags.innerHTML = '';
+            const tags = [...(product.description || [])];
+            if (typeof product.pieces === 'number') {
+              tags.push(
+                product.setType === 'Pair'
+                  ? `${product.pieces} Pieces (Pair)`
+                  : `Pieces: ${product.pieces}`
+              );
+            }
+            qvDetailsTags.hidden = tags.length === 0;
+            tags.forEach((tag) => {
+              const chip = document.createElement('span');
+              chip.textContent = tag;
+              chip.className =
+                'inline-flex items-center px-2 py-0.5 border border-gold/45 text-[10px] tracking-[0.12em] uppercase text-ink-muted';
+              qvDetailsTags.appendChild(chip);
+            });
+          }
+          if (qvFullLink) qvFullLink.href = product.href;
+          if (qvHint) {
+            qvHint.hidden = true;
+            qvHint.textContent = '';
+          }
+
+          if (qvColorLabel) {
+            qvColorLabel.textContent = qvSelectedColor || 'Select a finish';
+            qvColorLabel.className = qvSelectedColor ? 'text-xs text-ink' : 'text-xs text-ink-muted';
+          }
+          if (qvSizeLabel) {
+            qvSizeLabel.textContent = qvSelectedSize || 'Select a size';
+            qvSizeLabel.className = qvSelectedSize ? 'text-xs text-ink' : 'text-xs text-ink-muted';
+          }
+
+          if (qvColors) {
+            qvColors.innerHTML = '';
+            product.colors.forEach((color) => {
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.setAttribute('data-qv-color', color);
+              const lowerColor = color.toLowerCase();
+              const swatchBg =
+                lowerColor.includes('gold') && lowerColor.includes('silver')
+                  ? 'linear-gradient(135deg, #C7A461 50%, #C9C9C5 50%)'
+                  : lowerColor.includes('silver') || lowerColor.includes('platinum')
+                    ? '#C9C9C5'
+                    : lowerColor.includes('rose')
+                      ? '#C89B87'
+                      : '#C7A461';
+              btn.innerHTML = `<span class="w-3 h-3 rounded-full border border-ink/20 shrink-0" style="background: ${swatchBg};" aria-hidden="true"></span><span>${color}</span>`;
+              const active = color === qvSelectedColor;
+              btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+              btn.className = `inline-flex items-center gap-2 min-h-[44px] px-4 text-xs tracking-[0.12em] uppercase border transition-colors cursor-pointer ${
+                active ? 'border-emerald bg-emerald text-ivory' : 'border-ink/20 text-ink hover:border-emerald'
+              }`;
+              btn.addEventListener('click', () => {
+                qvSelectedColor = color;
+                if (qvColorLabel) {
+                  qvColorLabel.textContent = color;
+                  qvColorLabel.className = 'text-xs text-ink';
+                }
+                if (qvImg && product.colorImages[color]) {
+                  qvImg.src = product.colorImages[color];
+                  qvImg.alt = `${product.name} in ${color}`;
+                }
+                Array.from(qvColors.children).forEach((child) => {
+                  const isMatch = child.getAttribute('data-qv-color') === color;
+                  child.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
+                  child.className = `inline-flex items-center gap-2 min-h-[44px] px-4 text-xs tracking-[0.12em] uppercase border transition-colors cursor-pointer ${
+                    isMatch ? 'border-emerald bg-emerald text-ivory' : 'border-ink/20 text-ink hover:border-emerald'
+                  }`;
+                });
+                refreshQuickViewState();
+              });
+              qvColors.appendChild(btn);
+            });
+          }
+
+          refreshQuickViewState();
+          updateQuickViewFavoriteBtn();
+          openDrawer('quickview-modal');
+        };
+
+        qvWaLink?.addEventListener('click', (e) => {
+          const product = productById.get(qvCurrentId);
+          if (!product) return;
+          const store = getCurrentInventoryState();
+          const state = resolveVariantState(store, product, qvSelectedColor, qvSelectedSize);
+
+          if (qvSelectedColor && qvSelectedSize && !state.canBuy) {
+            e.preventDefault();
+            return;
+          }
+          if (!qvSelectedColor || !qvSelectedSize) {
+            e.preventDefault();
+            if (qvHint) {
+              qvHint.textContent =
+                !qvSelectedColor && !qvSelectedSize
+                  ? 'Please choose a finish and size before continuing to WhatsApp.'
+                  : !qvSelectedColor
+                    ? 'Please choose a finish before continuing to WhatsApp.'
+                    : 'Please choose a size before continuing to WhatsApp.';
+              qvHint.hidden = false;
+            }
+          }
+        });
+
+        qvFavBtn?.addEventListener('click', () => {
+          if (qvCurrentId) {
+            toggleFavorite(qvCurrentId, qvSelectedColor || undefined, qvSelectedSize || undefined);
+          }
+        });
+
+        document.querySelectorAll<HTMLElement>('[data-open-quickview]').forEach((el) => {
+          el.addEventListener('click', () => {
+            const id = el.getAttribute('data-open-quickview');
+            if (id) openQuickView(id);
+          });
+        });
+
+        syncFavoritesUI();
+        applyCardInventory();
+
+        // Single shared fetch per page load
+        fetchInventoryOnce(catalog.inventoryCsvUrl).then((store) => {
+          applyCardInventory();
+          window.dispatchEvent(new CustomEvent('luvia:inventory-ready', { detail: store }));
+        });
+      })();
+    </script>
+  </body>
+</html>

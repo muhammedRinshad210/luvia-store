@@ -1,0 +1,134 @@
+---
+import { siteConfig } from '../config';
+import { getActiveCategories } from '../lib/products';
+import { buildGeneralWhatsAppUrl } from '../lib/whatsapp';
+
+const whatsappHref = buildGeneralWhatsAppUrl();
+const activeCategories = getActiveCategories();
+
+const mobileCategoryLinks = [
+  { href: '/#new-arrivals', label: 'New', index: '00' },
+  ...activeCategories.map((cat) => ({
+    href: `/${cat.slug}`,
+    label: cat.label,
+    index: cat.indexLabel,
+  })),
+];
+---
+
+<aside
+  id="nav-drawer"
+  role="dialog"
+  aria-modal="true"
+  aria-label="Mobile navigation menu"
+  aria-hidden="true"
+  data-open="false"
+  inert
+  class="editorial-drawer fixed inset-0 z-50 flex lg:hidden"
+>
+  <div
+    data-drawer-backdrop
+    class="fixed inset-0 bg-ink/45 touch-none"
+  ></div>
+
+  <div class="drawer-panel-left relative z-10 w-full sm:max-w-sm bg-ivory border-r border-gold/40 h-[100dvh] flex flex-col justify-between px-6 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] overflow-y-auto overscroll-contain">
+    <!-- Top bar -->
+    <div>
+      <div class="flex items-center justify-between pb-4 border-b border-gold/30">
+        <a href="/" data-drawer-link class="text-[11px] font-medium tracking-[0.22em] uppercase text-ink-muted hover:text-emerald">
+          {siteConfig.brandName}
+        </a>
+        <button
+          type="button"
+          data-close-drawer
+          aria-label="Close navigation menu"
+          class="inline-flex items-center justify-center min-h-[48px] min-w-[48px] -mr-2 text-ink hover:text-emerald transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald"
+        >
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true">
+            <line x1="5" y1="5" x2="19" y2="19" />
+            <line x1="19" y1="5" x2="5" y2="19" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Large thumb-friendly category links -->
+      <nav aria-label="Mobile collection navigation" class="mt-6">
+        <p class="text-[10px] font-medium tracking-[0.22em] uppercase text-gold-text mb-2">
+          Collection
+        </p>
+        <ul class="divide-y divide-ink/10 border-b border-ink/10">
+          {mobileCategoryLinks.map((item) => (
+            <li>
+              <a
+                href={item.href}
+                data-drawer-link
+                class="w-full min-h-[54px] py-3 flex items-baseline justify-between gap-4 font-editorial text-3xl text-ink active:text-emerald hover:text-emerald transition-colors"
+              >
+                <span>{item.label}</span>
+                <span class="font-sans text-[11px] tracking-[0.18em] text-gold-text">{item.index}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+
+        <p class="text-[10px] font-medium tracking-[0.22em] uppercase text-ink-muted mt-7 mb-2">
+          Editorial Sections
+        </p>
+        <div class="space-y-1">
+          <a
+            href="/#categories"
+            data-drawer-link
+            class="flex items-center justify-between min-h-[48px] text-base text-ink hover:text-emerald transition-colors"
+          >
+            <span>The Collection</span>
+            <span class="text-[11px] tracking-[0.16em] uppercase text-ink-muted">Index</span>
+          </a>
+          <a
+            href="/#shop-the-look"
+            data-drawer-link
+            class="flex items-center justify-between min-h-[48px] text-base text-ink hover:text-emerald transition-colors"
+          >
+            <span>Shop the Look</span>
+            <span class="text-[11px] tracking-[0.16em] uppercase text-ink-muted">Lookbook</span>
+          </a>
+        </div>
+      </nav>
+    </div>
+
+    <!-- Bottom thumb-reach concierge dock -->
+    <div class="pt-6 mt-6 border-t border-gold/30 space-y-4">
+      <p class="text-sm text-ink-muted leading-relaxed">
+        {siteConfig.locationNote}
+      </p>
+      <a
+        href={whatsappHref}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="inline-flex items-center justify-center w-full min-h-[50px] px-5 bg-emerald text-ivory text-[11px] font-medium tracking-[0.2em] uppercase hover:bg-emerald-dark transition-colors"
+      >
+        WhatsApp Concierge
+      </a>
+      <div class="flex items-center justify-between gap-4 pt-1">
+        <div class="flex items-center gap-6">
+          {siteConfig.socialLinks.map((social) => (
+            <a
+              href={social.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center min-h-[44px] text-[11px] tracking-[0.18em] uppercase text-ink-muted hover:text-emerald transition-colors"
+            >
+              {social.label}
+            </a>
+          ))}
+        </div>
+        <button
+          type="button"
+          data-close-drawer
+          class="inline-flex items-center min-h-[44px] px-2 text-[11px] tracking-[0.18em] uppercase text-ink-muted hover:text-ink cursor-pointer"
+        >
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+</aside>

@@ -1,0 +1,91 @@
+---
+import { Picture } from 'astro:assets';
+import { categorySectionData } from '../data/home';
+import { resolveEditorialImage } from '../lib/productImages';
+
+const tiles = categorySectionData.tiles;
+
+// Clean 1-column editorial showcase on mobile (<768px), staggered 3-tile asymmetric mosaic on md/laptop+
+const threeTilePlacements = [
+  'col-span-12 max-w-[440px] md:max-w-none md:col-span-5 md:col-start-1',
+  'col-span-12 max-w-[440px] md:max-w-none md:col-span-4 md:col-start-6 md:mt-14',
+  'col-span-12 max-w-[440px] md:max-w-none md:col-span-3 md:col-start-10 md:mt-4',
+];
+
+const fallbackPlacements = [
+  'col-span-12 max-w-[440px] md:max-w-none md:col-span-5 md:col-start-1',
+  'col-span-12 max-w-[440px] md:max-w-none md:col-span-4 md:col-start-8 md:mt-16',
+  'col-span-12 max-w-[440px] md:max-w-none md:col-span-4 md:col-start-2 md:-mt-4',
+  'col-span-12 max-w-[440px] md:max-w-none md:col-span-5 md:col-start-7 md:mt-10',
+];
+
+const placements = tiles.length === 3 ? threeTilePlacements : fallbackPlacements;
+---
+
+<section id="categories" aria-labelledby="categories-heading" class="border-b border-gold/35">
+  <div class="mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-10 xl:px-12 py-16 sm:py-24">
+    <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-12 sm:mb-16">
+      <div>
+        <p class="text-[11px] font-medium tracking-[0.22em] uppercase text-gold-text">
+          {categorySectionData.eyebrow}
+        </p>
+        <h2 id="categories-heading" class="font-editorial text-3xl sm:text-5xl font-normal text-ink mt-2">
+          {categorySectionData.heading}
+        </h2>
+      </div>
+      <div class="hidden sm:block w-24 h-px bg-gold/50 mb-3" aria-hidden="true"></div>
+    </div>
+
+    <div class="grid grid-cols-12 gap-y-12 gap-x-4 md:gap-x-6 lg:gap-x-8 md:gap-y-12 items-start">
+      {tiles.map((tile, idx) => {
+        const img = resolveEditorialImage(tile.imageFilename);
+        const placementClass = placements[idx % placements.length];
+        return (
+          <div class={placementClass}>
+            <a
+              href={`/${tile.slug}`}
+              class="group block w-full text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald"
+            >
+              <div class="aspect-[4/5] w-full bg-ivory-deep overflow-hidden border border-ink/5">
+                {img ? (
+                  <Picture
+                    src={img}
+                    alt={tile.imageAlt}
+                    formats={['webp']}
+                    widths={[320, 480, 640, 860]}
+                    quality={78}
+                    sizes="(max-width: 767px) min(92vw, 440px), 34vw"
+                    loading="lazy"
+                    decoding="async"
+                    class="w-full h-full object-cover object-center editorial-image-zoom"
+                  />
+                ) : (
+                  <div class="w-full h-full flex items-center justify-center border border-gold/30 text-xs tracking-[0.18em] uppercase text-ink-muted">
+                    {tile.title}
+                  </div>
+                )}
+              </div>
+
+              <div class="pt-3.5 pb-1 border-b border-ink/15 group-hover:border-emerald transition-colors flex items-baseline justify-between gap-3 min-h-[44px]">
+                <div>
+                  <span class="block text-[10px] font-medium tracking-[0.2em] uppercase text-gold-text">
+                    {tile.indexLabel}
+                  </span>
+                  <h3 class="font-editorial text-2xl sm:text-3xl font-normal text-ink group-hover:text-emerald transition-colors">
+                    {tile.title}
+                  </h3>
+                </div>
+                <span class="text-[11px] tracking-[0.14em] uppercase text-ink-muted group-hover:text-emerald transition-colors shrink-0">
+                  Explore
+                </span>
+              </div>
+              <p class="mt-2 text-sm text-ink-muted leading-relaxed">
+                {tile.caption}
+              </p>
+            </a>
+          </div>
+        );
+      })}
+    </div>
+  </div>
+</section>

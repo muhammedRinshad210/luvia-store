@@ -1,0 +1,150 @@
+---
+import { Picture } from 'astro:assets';
+import { shopTheLookData } from '../data/home';
+import { getProductsByIds } from '../lib/products';
+import { resolveEditorialImage, resolveProductImage } from '../lib/productImages';
+import { buildLookWhatsAppUrl, buildProductWhatsAppUrl } from '../lib/whatsapp';
+import PriceDisplay from './PriceDisplay.astro';
+
+const lookImage = resolveEditorialImage(shopTheLookData.imageFilename);
+const lookProducts = getProductsByIds(shopTheLookData.productIds);
+const fullLookHref = buildLookWhatsAppUrl(
+  shopTheLookData.heading,
+  lookProducts.map((p) => p.id)
+);
+---
+
+<section id="shop-the-look" aria-labelledby="shop-the-look-heading" class="scroll-mt-20">
+  <div class="mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-10 xl:px-12 py-16 sm:py-24">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+      <!-- Left: Full lookbook plate -->
+      <div class="lg:col-span-6">
+        <figure class="aspect-[4/5] w-full bg-ivory-deep overflow-hidden border border-ink/5">
+          {lookImage ? (
+            <Picture
+              src={lookImage}
+              alt={shopTheLookData.imageAlt}
+              formats={['webp']}
+              widths={[480, 720, 960]}
+              sizes="(max-width: 1023px) 100vw, 48vw"
+              loading="lazy"
+              decoding="async"
+              class="w-full h-full object-cover"
+            />
+          ) : (
+            <div class="w-full h-full flex items-center justify-center border border-gold/30 text-xs tracking-[0.18em] uppercase text-ink-muted">
+              {shopTheLookData.heading}
+            </div>
+          )}
+        </figure>
+      </div>
+
+      <!-- Right: Editorial breakdown & itemized pieces with 1-col desktop gutter -->
+      <div class="lg:col-span-5 lg:col-start-8 lg:pt-2 space-y-8">
+        <div class="space-y-4">
+          <div class="flex items-center gap-3">
+            <span class="block w-8 h-px bg-gold" aria-hidden="true"></span>
+            <p class="text-[11px] font-medium tracking-[0.22em] uppercase text-ink-muted">
+              {shopTheLookData.eyebrow}
+            </p>
+          </div>
+          <h2 id="shop-the-look-heading" class="font-editorial text-3xl sm:text-5xl font-normal text-ink">
+            {shopTheLookData.heading}
+          </h2>
+          <p class="text-sm sm:text-base text-ink-muted leading-relaxed max-w-lg">
+            {shopTheLookData.description}
+          </p>
+        </div>
+
+        <ul class="divide-y divide-gold/30 border-y border-gold/30">
+          {lookProducts.map((item) => {
+            const thumb = resolveProductImage(item.images[0] ?? '');
+            const detailHref = `/product/${item.id}`;
+            const itemWaHref = buildProductWhatsAppUrl({
+              id: item.id,
+              name: item.name,
+              price: item.price,
+              offerPrice: item.offerPrice,
+            });
+            return (
+              <li class="py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
+                <div class="flex items-center gap-4 min-w-0">
+                  <a
+                    href={detailHref}
+                    aria-label={`View ${item.name}`}
+                    class="w-16 sm:w-20 aspect-[4/5] bg-ivory-deep overflow-hidden shrink-0 border border-ink/5"
+                  >
+                    {thumb ? (
+                      <Picture
+                        src={thumb}
+                        alt={item.name}
+                        formats={['webp']}
+                        widths={[120, 200]}
+                        sizes="80px"
+                        loading="lazy"
+                        decoding="async"
+                        class="w-full h-full object-cover"
+                      />
+                    ) : null}
+                  </a>
+                  <div class="min-w-0">
+                    <p class="text-[10px] font-medium tracking-[0.18em] uppercase text-gold-text">
+                      {item.id} &middot; {item.category}
+                    </p>
+                    <h3 class="font-editorial text-xl sm:text-2xl text-ink truncate">
+                      <a href={detailHref} class="inline-flex items-center min-h-[44px] hover:text-emerald transition-colors">
+                        {item.name}
+                      </a>
+                    </h3>
+                    <div class="flex items-baseline flex-wrap gap-x-2 mt-0.5">
+                      <div data-card-price={item.id}>
+                        <PriceDisplay price={item.price} offerPrice={item.offerPrice} size="xs" />
+                      </div>
+                      <span class="text-xs text-ink-muted">&mdash; {item.colors[0]}</span>
+                    </div>
+                    <p
+                      data-card-stock={item.id}
+                      class="mt-1 text-[10px] font-medium tracking-[0.14em] uppercase text-ink-muted"
+                    >
+                      Checking availability
+                    </p>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-3 shrink-0 pl-20 sm:pl-0">
+                  <button
+                    type="button"
+                    data-open-quickview={item.id}
+                    class="inline-flex items-center justify-center min-h-[44px] min-w-[44px] px-2 text-[10px] sm:text-[11px] font-medium tracking-[0.14em] uppercase text-ink-muted hover:text-emerald transition-colors cursor-pointer"
+                  >
+                    Quick View
+                  </button>
+                  <a
+                    href={itemWaHref}
+                    data-card-whatsapp={item.id}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex items-center justify-center min-h-[44px] px-4 border border-emerald text-emerald hover:bg-emerald hover:text-ivory text-[10px] sm:text-[11px] font-medium tracking-[0.18em] uppercase transition-colors"
+                  >
+                    Order
+                  </a>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+
+        <div class="pt-1">
+          <a
+            href={fullLookHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center justify-center w-full sm:w-auto min-h-[48px] px-8 bg-emerald text-ivory text-[11px] font-medium tracking-[0.22em] uppercase hover:bg-emerald-dark transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald"
+          >
+            Inquire Full Look on WhatsApp
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

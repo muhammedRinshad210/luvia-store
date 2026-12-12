@@ -1,0 +1,122 @@
+---
+import { siteConfig } from '../config';
+import { carePolicy, shippingReturnsPolicy } from '../data/policies';
+import { getActiveCategories } from '../lib/products';
+import { buildGeneralWhatsAppUrl } from '../lib/whatsapp';
+
+interface Props {
+  extraMobileBottomSpace?: boolean;
+}
+
+const { extraMobileBottomSpace = false } = Astro.props;
+const whatsappHref = buildGeneralWhatsAppUrl();
+const activeCategories = getActiveCategories();
+---
+
+<footer
+  id="site-footer"
+  class:list={[
+    'bg-ivory border-t border-gold/40 mt-20 sm:mt-28',
+    extraMobileBottomSpace ? 'pb-24 lg:pb-[env(safe-area-inset-bottom)]' : 'pb-[env(safe-area-inset-bottom)]',
+  ]}
+>
+  <div class="mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-10 xl:px-12 py-14 sm:py-20">
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-10 lg:gap-12">
+      <!-- Brand colophon -->
+      <div class="md:col-span-4 space-y-4">
+        <p class="text-[11px] font-medium tracking-[0.22em] uppercase text-gold-text">
+          Colophon
+        </p>
+        <h2 class="font-editorial text-3xl sm:text-4xl font-normal tracking-[0.12em] uppercase text-ink">
+          <a href="/" class="inline-flex items-center min-h-[44px] min-w-[44px] hover:text-emerald transition-colors">
+            {siteConfig.brandName}
+          </a>
+        </h2>
+        <p class="max-w-sm text-sm text-ink-muted leading-relaxed">
+          {siteConfig.brandSubtitle}. Every inquiry and order is handled directly through our WhatsApp studio desk.
+        </p>
+      </div>
+
+      <!-- Categories -->
+      <div class="md:col-span-2 space-y-3">
+        <p class="text-[11px] font-medium tracking-[0.22em] uppercase text-ink-muted">
+          Collection
+        </p>
+        <ul class="space-y-1">
+          {activeCategories.map((cat) => (
+            <li>
+              <a
+                href={`/${cat.slug}`}
+                class="inline-flex items-center min-h-[44px] min-w-[44px] text-sm text-ink hover:text-emerald transition-colors"
+              >
+                {cat.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <!-- Care & Policies -->
+      <div class="md:col-span-3 space-y-3">
+        <p class="text-[11px] font-medium tracking-[0.22em] uppercase text-ink-muted">
+          Policies &amp; Care
+        </p>
+        <ul class="space-y-1">
+          <li>
+            <a
+              href={shippingReturnsPolicy.href}
+              class="inline-flex items-center min-h-[44px] text-sm text-ink hover:text-emerald transition-colors"
+            >
+              {shippingReturnsPolicy.title}
+            </a>
+          </li>
+          <li>
+            <a
+              href={carePolicy.href}
+              class="inline-flex items-center min-h-[44px] text-sm text-ink hover:text-emerald transition-colors"
+            >
+              {carePolicy.title}
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Concierge & Social -->
+      <div class="md:col-span-3 space-y-4">
+        <p class="text-[11px] font-medium tracking-[0.22em] uppercase text-ink-muted">
+          Direct Ordering
+        </p>
+        <p class="text-sm text-ink-muted leading-relaxed">
+          {siteConfig.locationNote}
+        </p>
+        <div>
+          <a
+            href={whatsappHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center justify-center min-h-[48px] px-6 border border-emerald text-emerald hover:bg-emerald hover:text-ivory text-[11px] font-medium tracking-[0.2em] uppercase transition-colors"
+          >
+            Message on WhatsApp
+          </a>
+        </div>
+        <div class="flex flex-wrap items-center gap-6 pt-2">
+          {siteConfig.socialLinks.map((social) => (
+            <a
+              href={social.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center min-h-[44px] text-[11px] font-medium tracking-[0.18em] uppercase text-ink-muted hover:text-emerald transition-colors"
+            >
+              {social.label}
+            </a>
+          ))}
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-14 pt-6 border-t border-gold/30 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-[11px] tracking-[0.16em] uppercase text-ink-muted">
+      <p>&copy; {new Date().getFullYear()} {siteConfig.brandName}</p>
+      <p>WhatsApp Desk: +{siteConfig.whatsappNumber}</p>
+    </div>
+  </div>
+</footer>

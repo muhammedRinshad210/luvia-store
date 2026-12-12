@@ -1,0 +1,70 @@
+---
+import { siteConfig } from '../config';
+---
+
+<aside
+  id="search-drawer"
+  role="dialog"
+  aria-modal="true"
+  aria-label="Search jewellery"
+  aria-hidden="true"
+  data-open="false"
+  inert
+  class="editorial-drawer fixed inset-0 z-50 flex flex-col"
+>
+  <div
+    data-drawer-backdrop
+    class="fixed inset-0 bg-ink/45 touch-none"
+  ></div>
+
+  <div class="drawer-panel-top relative z-10 w-full bg-ivory border-b border-gold/40 max-h-[88dvh] flex flex-col pt-[env(safe-area-inset-top)]">
+    <div class="mx-auto w-full max-w-[1440px] px-4 sm:px-8 lg:px-12 py-5 sm:py-6">
+      <form id="catalog-search-form" class="flex items-center justify-between gap-4 border-b border-ink/20 pb-3">
+        <div class="flex items-center gap-3 flex-1 min-w-0">
+          <svg class="w-4 h-4 shrink-0 text-ink-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <line x1="16.5" y1="16.5" x2="21" y2="21" />
+          </svg>
+          <label for="catalog-search-input" class="sr-only">Search pieces by name, category, finish or code</label>
+          <input
+            id="catalog-search-input"
+            type="search"
+            enterkeyhint="go"
+            placeholder="Search pieces or code (e.g. N005)..."
+            autocomplete="off"
+            class="w-full min-h-[44px] bg-transparent text-sm sm:text-base text-ink placeholder:text-ink-muted/70 focus:outline-none"
+          />
+          <button type="submit" class="sr-only">Search</button>
+        </div>
+        <button
+          type="button"
+          data-close-drawer
+          aria-label="Close search"
+          class="inline-flex items-center justify-center min-h-[44px] min-w-[44px] -mr-2 text-ink hover:text-emerald transition-colors cursor-pointer"
+        >
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true">
+            <line x1="5" y1="5" x2="19" y2="19" />
+            <line x1="19" y1="5" x2="5" y2="19" />
+          </svg>
+        </button>
+      </form>
+
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-2 text-[11px] tracking-[0.18em] uppercase text-ink-muted">
+        <span>Catalog Index — {siteConfig.brandName} · Enter exact code to open</span>
+        <span data-search-count>0 pieces</span>
+      </div>
+    </div>
+
+    <div class="overflow-y-auto pb-[max(2rem,env(safe-area-inset-bottom))]">
+      <div class="mx-auto w-full max-w-[1440px] px-4 sm:px-8 lg:px-12">
+        <div
+          id="search-results-grid"
+          class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
+        ></div>
+        <p id="search-empty-state" hidden class="py-10 text-sm text-ink-muted">
+          No pieces matched that query. Try "necklace", "bracelet", "ring", or "gold".
+        </p>
+      </div>
+    </div>
+  </div>
+</aside>

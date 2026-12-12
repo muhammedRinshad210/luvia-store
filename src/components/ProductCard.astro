@@ -1,0 +1,122 @@
+---
+import { Picture } from 'astro:assets';
+import type { Product } from '../lib/products';
+import { getEffectivePrice } from '../lib/products';
+import { resolveProductImage } from '../lib/productImages';
+import { buildProductWhatsAppUrl } from '../lib/whatsapp';
+import PriceDisplay from './PriceDisplay.astro';
+
+interface Props {
+  product: Product;
+}
+
+const { product } = Astro.props;
+const primaryFilename = product.images[0] ?? '';
+const img = resolveProductImage(primaryFilename);
+const effectivePrice = getEffectivePrice(product);
+const detailHref = `/product/${product.id}`;
+const whatsappHref = buildProductWhatsAppUrl({
+  id: product.id,
+  name: product.name,
+  price: product.price,
+  offerPrice: product.offerPrice,
+});
+---
+
+<article
+  data-product-card
+  data-product-id={product.id}
+  data-product-category={product.category}
+  data-product-colors={product.colors.map((c) => c.toLowerCase()).join('|')}
+  data-effective-price={String(effectivePrice)}
+  class="group flex flex-col"
+>
+  <div class="relative aspect-[4/5] w-full bg-ivory-deep overflow-hidden border border-ink/5">
+    <a
+      href={detailHref}
+      aria-label={`View ${product.name}`}
+      class="block w-full h-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald"
+    >
+      {img ? (
+        <Picture
+          src={img}
+          alt={`${product.name} in ${product.colors[0] ?? 'studio finish'}`}
+          formats={['webp']}
+          widths={[320, 480, 640]}
+          sizes="(max-width: 1023px) 46vw, 23vw"
+          loading="lazy"
+          decoding="async"
+          class="w-full h-full object-cover editorial-image-zoom"
+        />
+      ) : (
+        <div class="w-full h-full flex items-center justify-center border border-gold/30 text-[11px] tracking-[0.18em] uppercase text-ink-muted">
+          {product.id}
+        </div>
+      )}
+    </a>
+
+    <button
+      type="button"
+      data-toggle-favorite={product.id}
+      aria-pressed="false"
+      aria-label={`Save ${product.name} to favorites`}
+      class="absolute top-1.5 right-1.5 inline-flex items-center justify-center min-w-[44px] min-h-[44px] text-ink/80 hover:text-emerald transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald"
+    >
+      <svg
+        data-heart-icon
+        class="w-[18px] h-[18px] transition-colors"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.4"
+        aria-hidden="true"
+      >
+        <path d="M12 20.25s-7.5-4.8-7.5-10.2A4.35 4.35 0 0 1 8.85 5.7c1.45 0 2.6.75 3.15 1.85.55-1.1 1.7-1.85 3.15-1.85a4.35 4.35 0 0 1 4.35 4.35c0 5.4-7.5 10.2-7.5 10.2Z" />
+      </svg>
+    </button>
+  </div>
+
+  <div class="pt-3.5 flex-1 flex flex-col justify-between gap-2">
+    <div>
+      <p class="text-[10px] font-medium tracking-[0.16em] uppercase text-gold-text truncate">
+        {product.id} &middot; {product.colors.join(' / ')}
+      </p>
+      <h3 class="font-editorial text-lg sm:text-xl font-normal text-ink mt-1 leading-snug">
+        <a
+          href={detailHref}
+          class="inline-flex items-center min-h-[44px] hover:text-emerald transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald"
+        >
+          {product.name}
+        </a>
+      </h3>
+      <div data-card-price={product.id}>
+        <PriceDisplay price={product.price} offerPrice={product.offerPrice} />
+      </div>
+      <p
+        data-card-stock={product.id}
+        class="mt-1.5 text-[10px] font-medium tracking-[0.14em] uppercase text-ink-muted"
+      >
+        Checking availability
+      </p>
+    </div>
+
+    <div class="mt-auto pt-1 border-t border-ink/10 flex items-center justify-start gap-3 sm:gap-4">
+      <button
+        type="button"
+        data-open-quickview={product.id}
+        class="inline-flex items-center min-h-[44px] min-w-[44px] text-[10px] sm:text-[11px] font-medium tracking-[0.12em] sm:tracking-[0.15em] uppercase text-ink hover:text-emerald transition-colors cursor-pointer whitespace-nowrap"
+      >
+        Quick View
+      </button>
+      <a
+        href={whatsappHref}
+        data-card-whatsapp={product.id}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="inline-flex items-center min-h-[44px] text-[10px] sm:text-[11px] font-medium tracking-[0.12em] sm:tracking-[0.15em] uppercase text-emerald hover:text-emerald-dark underline underline-offset-4 decoration-gold/60 whitespace-nowrap"
+      >
+        WhatsApp
+      </a>
+    </div>
+  </div>
+</article>

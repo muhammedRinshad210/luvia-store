@@ -1,0 +1,46 @@
+---
+import { formatPrice } from '../config';
+import { getDiscountPercent, getEffectivePrice, hasActiveOffer } from '../lib/products';
+
+interface Props {
+  price: number;
+  offerPrice?: number;
+  size?: 'xs' | 'sm' | 'lg';
+  class?: string;
+}
+
+const { price, offerPrice, size = 'sm', class: className = '' } = Astro.props;
+
+const hasOffer = hasActiveOffer({ price, offerPrice });
+const effective = getEffectivePrice({ price, offerPrice });
+const discountPct = getDiscountPercent({ price, offerPrice });
+
+const textScale =
+  size === 'lg'
+    ? 'text-lg sm:text-xl'
+    : size === 'xs'
+      ? 'text-xs'
+      : 'text-sm';
+---
+
+<div class:list={['inline-flex items-baseline flex-wrap gap-x-2.5 gap-y-0.5 tabular-nums', textScale, className]}>
+  {hasOffer ? (
+    <>
+      <span class="font-medium text-ink">
+        {formatPrice(effective)}
+      </span>
+      <s class="text-ink-muted/75 decoration-ink-muted/60 text-[0.9em]">
+        {formatPrice(price)}
+      </s>
+      {discountPct !== null && (
+        <span class="text-[10px] font-medium tracking-[0.16em] uppercase text-emerald border-b border-gold/60">
+          {discountPct}% off
+        </span>
+      )}
+    </>
+  ) : (
+    <span class={size === 'lg' ? 'text-ink' : 'text-ink-muted'}>
+      {formatPrice(price)}
+    </span>
+  )}
+</div>

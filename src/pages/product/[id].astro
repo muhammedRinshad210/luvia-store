@@ -1,0 +1,914 @@
+---
+import { Picture, getImage } from 'astro:assets';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PriceDisplay from '../../components/PriceDisplay.astro';
+import ProductCard from '../../components/ProductCard.astro';
+import { siteConfig } from '../../config';
+import { carePolicy, shippingReturnsPolicy } from '../../data/policies';
+import {
+  products,
+  type Product,
+  getCategoryBySlug,
+  getColorSwatchStyle,
+  getEffectivePrice,
+  getImagesForColor,
+  getRelatedProducts,
+} from '../../lib/products';
+import { resolveProductImage } from '../../lib/productImages';
+import { buildProductWhatsAppUrl } from '../../lib/whatsapp';
+
+export function getStaticPaths() {
+  return products.map((product) => ({
+    params: { id: product.id },
+    props: { product },
+  }));
+}
+
+interface Props {
+  product: Product;
+}
+
+const { product } = Astro.props;
+
+const colorGalleries = await Promise.all(
+  product.colors.map(async (color) => {
+    const filenames = getImagesForColor(product, color);
+    const slides = await Promise.all(
+      filenames.map(async (filename, idx) => {
+        const meta = resolveProductImage(filename);
+        if (!meta) return null;
+        const webpLarge = await getImage({ src: meta, width: 960, format: 'webp' });
+        const webpMedium = await getImage({ src: meta, width: 640, format: 'webp' });
+        return {
+          filename,
+          meta,
+          src: webpLarge.src,
+          srcset: `${webpMedium.src} 640w, ${webpLarge.src} 960w`,
+          alt: `${product.name} in ${color} — view ${idx + 1}`,
+        };
+      })
+    );
+    return {
+      color,
+      slides: slides.filter((s): s is NonNullable<typeof s> => Boolean(s)),
+    };
+  })
+);
+
+const initialSlides = colorGalleries[0]?.slides ?? [];
+const ogImageSrc = initialSlides[0]?.src;
+const effectivePrice = getEffectivePrice(product);
+const autoColor = product.colors.length === 1 ? product.colors[0] : '';
+const autoSize = product.sizes.length === 1 ? product.sizes[0] : '';
+const initialWaHref = buildProductWhatsAppUrl({
+  id: product.id,
+  name: product.name,
+  price: product.price,
+  offerPrice: product.offerPrice,
+  color: autoColor || undefined,
+  size: autoSize || undefined,
+});
+
+const relatedProducts = getRelatedProducts(product, 4);
+const categoryLabel =
+  getCategoryBySlug(product.category)?.label ??
+  product.category.charAt(0).toUpperCase() + product.category.slice(1);
+const pageTitle = `${product.name} — ${siteConfig.brandName}`;
+const pageDescription = `${product.name} (${product.id}) in ${product.colors.join(', ')}. Ordered directly via WhatsApp at ${siteConfig.brandName}.`;
+---
+
+<BaseLayout
+  title={pageTitle}
+  description={pageDescription}
+  ogTitle={pageTitle}
+  ogDescription={pageDescription}
+  ogImage={ogImageSrc}
+  hideMobileFloatingWhatsApp={true}
+>
+  <article class="border-b border-gold/35">
+    <div class="mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-10 xl:px-12 pt-6 pb-16 sm:pt-8 sm:pb-24">
+      <!-- Breadcrumb -->
+      <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-[11px] tracking-[0.18em] uppercase text-ink-muted pb-6 border-b border-gold/25">
+        <a href="/" class="inline-flex items-center min-h-[44px] min-w-[44px] hover:text-emerald transition-colors">
+          Home
+        </a>
+        <span aria-hidden="true">/</span>
+        <a href={`/${product.category}`} class="inline-flex items-center min-h-[44px] hover:text-emerald transition-colors">
+          {categoryLabel}
+        </a>
+        <span aria-hidden="true">/</span>
+        <span class="text-ink truncate">{product.name}</span>
+      </nav>
+
+      <!-- Desktop: images left (7 cols), sticky details right (5 cols) -->
+      <div class="pt-8 lg:pt-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+        <!-- Left: Swipe gallery on mobile, 2-up architectural plates on desktop -->
+        <div class="lg:col-span-7">
+          <div
+            id="pdp-gallery-track"
+            aria-label="Product image gallery"
+            class:list={[
+              'flex lg:grid gap-0 overflow-x-auto lg:overflow-visible snap-x snap-mandatory scroll-smooth no-scrollbar',
+              initialSlides.length <= 1 ? 'lg:grid-cols-1 lg:max-w-[520px]' : 'lg:grid-cols-2 lg:gap-5',
+            ]}
+          >
+            {initialSlides.map((slide, idx) => (
+              <div
+                data-gallery-slide={idx}
+                class="w-full shrink-0 snap-center aspect-[4/5] bg-ivory-deep overflow-hidden border border-ink/5"
+              >
+                <Picture
+                  src={slide.meta}
+                  alt={slide.alt}
+                  formats={['webp']}
+                  widths={[480, 680, 900]}
+                  quality={78}
+                  sizes="(max-width: 1023px) 100vw, 28vw"
+                  loading="eager"
+                  fetchpriority={idx === 0 ? 'high' : 'auto'}
+                  data-gallery-img={idx}
+                  class="w-full h-full object-cover"
+                />
+              </div>
+            ))}
+          </div>
+
+          <!-- Mobile swipe controls & counter -->
+          {initialSlides.length > 1 && (
+            <div id="pdp-gallery-controls" class="mt-3 flex lg:hidden items-center justify-between">
+              <div class="flex items-center gap-1" role="group" aria-label="Gallery slides">
+                {initialSlides.map((_, idx) => (
+                  <button
+                    type="button"
+                    data-gallery-dot={idx}
+                    aria-label={`Show image ${idx + 1}`}
+                    aria-pressed={idx === 0 ? 'true' : 'false'}
+                    class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] -ml-2 cursor-pointer"
+                  >
+                    <span
+                      data-dot-bar
+                      class:list={[
+                        'block h-[2px] transition-all',
+                        idx === 0 ? 'w-7 bg-emerald' : 'w-4 bg-ink/25',
+                      ]}
+                    ></span>
+                  </button>
+                ))}
+              </div>
+              <p id="pdp-slide-counter" class="text-[11px] font-medium tracking-[0.18em] uppercase text-ink-muted tabular-nums">
+                1 / {initialSlides.length}
+              </p>
+            </div>
+          )}
+        </div>
+
+        <!-- Right: Product Details -->
+        <div class="lg:col-span-5 lg:sticky lg:top-24 space-y-7">
+          <div class="space-y-3 pb-6 border-b border-gold/30">
+            <p class="text-[11px] font-medium tracking-[0.22em] uppercase text-gold-text">
+              {product.id} &middot; {categoryLabel}
+            </p>
+            <h1 class="font-editorial text-4xl sm:text-5xl font-normal text-ink leading-[1.05]">
+              {product.name}
+            </h1>
+            <div id="pdp-price-wrap" class="pt-1">
+              <PriceDisplay
+                price={product.price}
+                offerPrice={product.offerPrice}
+                size="lg"
+              />
+            </div>
+            <p
+              id="pdp-stock-status"
+              aria-live="polite"
+              class="text-[11px] font-medium tracking-[0.18em] uppercase text-ink-muted"
+            >
+              Checking availability
+            </p>
+          </div>
+
+          <!-- Color Swatches -->
+          <div id="pdp-options-section" class="space-y-3">
+            <div class="flex items-baseline justify-between">
+              <p class="text-[11px] font-medium tracking-[0.18em] uppercase text-ink-muted">
+                Finish
+              </p>
+              <span
+                id="pdp-active-color-label"
+                class:list={['text-xs', autoColor ? 'text-ink' : 'text-ink-muted']}
+              >
+                {autoColor || 'Select a finish'}
+              </span>
+            </div>
+
+            <div class="flex flex-wrap gap-2.5" role="group" aria-label="Select finish">
+              {product.colors.map((color) => {
+                const swatchStyle = getColorSwatchStyle(color);
+                const isSelected = color === autoColor;
+                return (
+                  <button
+                    type="button"
+                    data-pdp-color={color}
+                    aria-pressed={isSelected ? 'true' : 'false'}
+                    class:list={[
+                      'inline-flex items-center gap-2.5 min-h-[44px] px-4 border text-xs tracking-[0.12em] uppercase transition-colors cursor-pointer',
+                      isSelected
+                        ? 'border-emerald bg-emerald text-ivory'
+                        : 'border-ink/20 text-ink hover:border-emerald',
+                    ]}
+                  >
+                    <span
+                      class="w-3.5 h-3.5 rounded-full border border-ink/20 shrink-0"
+                      style={`background: ${swatchStyle};`}
+                      aria-hidden="true"
+                    ></span>
+                    <span>{color}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <!-- Size Selector -->
+          <div class="space-y-3">
+            <div class="flex items-baseline justify-between">
+              <p class="text-[11px] font-medium tracking-[0.18em] uppercase text-ink-muted">
+                Size
+              </p>
+              <span
+                id="pdp-active-size-label"
+                class:list={['text-xs', autoSize ? 'text-ink' : 'text-ink-muted']}
+              >
+                {autoSize || 'Select a size'}
+              </span>
+            </div>
+
+            <div class="flex flex-wrap gap-2.5" role="group" aria-label="Select size">
+              {product.sizes.map((size) => {
+                const isSelected = size === autoSize;
+                return (
+                  <button
+                    type="button"
+                    data-pdp-size={size}
+                    aria-pressed={isSelected ? 'true' : 'false'}
+                    class:list={[
+                      'inline-flex flex-col items-center justify-center min-h-[44px] min-w-[54px] px-3.5 py-1 border text-xs tracking-[0.12em] uppercase transition-colors cursor-pointer leading-tight',
+                      isSelected
+                        ? 'border-emerald bg-emerald text-ivory'
+                        : 'border-ink/20 text-ink hover:border-emerald',
+                    ]}
+                  >
+                    <span data-size-text>{size}</span>
+                    <span data-size-sold-tag hidden class="text-[8px] tracking-[0.12em] uppercase">
+                      Sold Out
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <!-- Primary Actions (Desktop) -->
+          <div class="pt-4 border-t border-gold/25 space-y-3">
+            <p
+              id="pdp-selection-hint"
+              role="status"
+              aria-live="polite"
+              hidden
+              class="text-xs text-emerald bg-ivory-deep border-l-2 border-gold px-3.5 py-2.5"
+            ></p>
+            <a
+              id="pdp-whatsapp-cta"
+              href={initialWaHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center justify-center w-full min-h-[50px] px-6 bg-emerald text-ivory text-[11px] font-medium tracking-[0.22em] uppercase hover:bg-emerald-dark transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald"
+            >
+              Buy on WhatsApp
+            </a>
+
+            <button
+              type="button"
+              data-toggle-favorite={product.id}
+              aria-pressed="false"
+              class="inline-flex items-center justify-center gap-2.5 w-full min-h-[46px] px-6 border border-ink/20 text-ink hover:border-emerald hover:text-emerald text-[11px] font-medium tracking-[0.2em] uppercase transition-colors cursor-pointer"
+            >
+              <svg
+                data-heart-icon
+                class="w-4 h-4 transition-colors"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.4"
+                aria-hidden="true"
+              >
+                <path d="M12 20.25s-7.5-4.8-7.5-10.2A4.35 4.35 0 0 1 8.85 5.7c1.45 0 2.6.75 3.15 1.85.55-1.1 1.7-1.85 3.15-1.85a4.35 4.35 0 0 1 4.35 4.35c0 5.4-7.5 10.2-7.5 10.2Z" />
+              </svg>
+              <span data-pdp-fav-label>Save to Favorites</span>
+            </button>
+          </div>
+
+          <div class="pt-2 space-y-2 text-sm text-ink-muted leading-relaxed max-w-sm">
+            <p>Order directly via WhatsApp to confirm availability and arrange your piece.</p>
+          </div>
+
+          {(product.description?.length || typeof product.pieces === 'number') && (
+            <div class="pt-5 border-t border-gold/25 space-y-3">
+              <p class="text-[11px] font-medium tracking-[0.2em] uppercase text-ink-muted">
+                Details
+              </p>
+              {product.description && product.description.length > 0 && (
+                <ul class="space-y-2">
+                  {product.description.map((bullet) => (
+                    <li class="flex items-start gap-2.5 text-sm text-ink">
+                      <svg
+                        class="w-4 h-4 shrink-0 text-gold-text mt-0.5"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.6"
+                        aria-hidden="true"
+                      >
+                        <polyline points="20 6 9 17 4 12" />
+                      </svg>
+                      <span>{bullet}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {typeof product.pieces === 'number' && (
+                <p class="text-xs tracking-[0.14em] uppercase text-ink-muted pt-1">
+                  Pieces: <span class="text-ink font-medium">{product.pieces}</span>
+                  {product.setType && (
+                    <span class="text-gold-text font-medium"> ({product.setType})</span>
+                  )}
+                </p>
+              )}
+            </div>
+          )}
+
+          <!-- Info Accordions (collapsed by default) -->
+          <div class="border-t border-b border-gold/25 divide-y divide-gold/25">
+            {[carePolicy, shippingReturnsPolicy].map((policy) => (
+              <div>
+                <button
+                  type="button"
+                  data-pdp-accordion-trigger
+                  aria-expanded="false"
+                  aria-controls={`pdp-accordion-${policy.id}`}
+                  class="w-full min-h-[48px] py-3 flex items-center justify-between gap-4 text-left text-xs font-medium tracking-[0.18em] uppercase text-ink hover:text-emerald transition-colors cursor-pointer"
+                >
+                  <span>{policy.title}</span>
+                  <svg
+                    class="w-4 h-4 shrink-0 text-gold-text"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    aria-hidden="true"
+                  >
+                    <line x1="12" y1="5" x2="12" y2="19" data-plus-vertical />
+                    <line x1="5" y1="12" x2="19" y2="12" />
+                  </svg>
+                </button>
+                <div
+                  id={`pdp-accordion-${policy.id}`}
+                  hidden
+                  class="pb-5 text-sm text-ink-muted leading-relaxed"
+                >
+                  <ul class="space-y-2 list-disc pl-4 marker:text-gold-text">
+                    {policy.items.map((item) => (
+                      <li>
+                        {item.textBefore}
+                        {item.linkLabel && item.linkHref && (
+                          <a
+                            href={item.linkHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="underline underline-offset-4 decoration-gold/60 text-emerald hover:text-emerald-dark"
+                          >
+                            {item.linkLabel}
+                          </a>
+                        )}
+                        {item.textAfter ?? ''}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  </article>
+
+  <!-- Related Products -->
+  <section aria-labelledby="related-heading" class="mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-10 xl:px-12 py-16 sm:py-24">
+    <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-10 sm:mb-12">
+      <div>
+        <p class="text-[11px] font-medium tracking-[0.22em] uppercase text-gold-text">
+          Complementary Objects
+        </p>
+        <h2 id="related-heading" class="font-editorial text-3xl sm:text-4xl font-normal text-ink mt-1.5">
+          Related Pieces
+        </h2>
+      </div>
+      <a
+        href={`/${product.category}`}
+        class="inline-flex items-center min-h-[44px] text-[11px] font-medium tracking-[0.18em] uppercase text-emerald underline underline-offset-4 decoration-gold/60 hover:text-emerald-dark"
+      >
+        View All {categoryLabel}
+      </a>
+    </div>
+
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-x-3.5 gap-y-10 sm:gap-x-6 lg:gap-x-8 lg:gap-y-14">
+      {relatedProducts.map((rel) => (
+        <ProductCard product={rel} />
+      ))}
+    </div>
+  </section>
+
+  <!-- Sticky Mobile "Buy on WhatsApp" Bar (floating WhatsApp hidden on < lg here) -->
+  <div
+    id="mobile-sticky-buy-bar"
+    class="lg:hidden fixed bottom-0 inset-x-0 z-35 bg-ivory border-t border-gold/45 px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] space-y-2"
+  >
+    <p
+      id="pdp-mobile-hint"
+      role="status"
+      aria-live="polite"
+      hidden
+      class="text-xs text-emerald bg-ivory-deep border-l-2 border-gold px-3 py-1.5"
+    ></p>
+    <div class="flex items-center justify-between gap-4">
+      <div class="min-w-0">
+        <p class="font-editorial text-lg text-ink truncate leading-tight">
+          {product.name}
+        </p>
+        <div id="pdp-mobile-price-wrap">
+          <PriceDisplay price={product.price} offerPrice={product.offerPrice} size="xs" />
+        </div>
+      </div>
+      <a
+        id="pdp-mobile-whatsapp-cta"
+        href={initialWaHref}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="inline-flex items-center justify-center shrink-0 min-h-[46px] px-5 bg-emerald text-ivory text-[11px] font-medium tracking-[0.18em] uppercase hover:bg-emerald-dark transition-colors"
+      >
+        Buy on WhatsApp
+      </a>
+    </div>
+  </div>
+
+  <script
+    id="pdp-gallery-data"
+    type="application/json"
+    set:html={JSON.stringify({
+      brandName: siteConfig.brandName,
+      siteUrl: siteConfig.siteUrl,
+      whatsappNumber: siteConfig.whatsappNumber,
+      currencySymbol: siteConfig.currencySymbol,
+      currencyLocale: siteConfig.currencyLocale,
+      product: {
+        id: product.id,
+        name: product.name,
+        category: product.category,
+        price: product.price,
+        offerPrice: product.offerPrice ?? null,
+        colors: product.colors,
+        sizes: product.sizes,
+        href: `/product/${product.id}`,
+      },
+      galleries: colorGalleries.map((g) => ({
+        color: g.color,
+        slides: g.slides.map((s) => ({ src: s.src, srcset: s.srcset, alt: s.alt })),
+      })),
+    })}
+  />
+
+  <script>
+    import {
+      getCurrentInventoryState,
+      resolveVariantState,
+      renderPriceMarkup,
+      formatMoney,
+      type BaseProductInfo,
+    } from '../../lib/inventory';
+
+    interface GallerySlide {
+      src: string;
+      srcset: string;
+      alt: string;
+    }
+
+    interface PdpBootstrap {
+      brandName: string;
+      siteUrl: string;
+      whatsappNumber: string;
+      currencySymbol: string;
+      currencyLocale: string;
+      product: BaseProductInfo;
+      galleries: Array<{
+        color: string;
+        slides: GallerySlide[];
+      }>;
+    }
+
+    (() => {
+      const dataEl = document.getElementById('pdp-gallery-data');
+      if (!dataEl?.textContent) return;
+
+      const data: PdpBootstrap = JSON.parse(dataEl.textContent);
+      const track = document.getElementById('pdp-gallery-track');
+      const slideCounter = document.getElementById('pdp-slide-counter');
+      const dotButtons = document.querySelectorAll<HTMLButtonElement>('[data-gallery-dot]');
+      const colorButtons = document.querySelectorAll<HTMLButtonElement>('[data-pdp-color]');
+      const sizeButtons = document.querySelectorAll<HTMLButtonElement>('[data-pdp-size]');
+      const colorLabel = document.getElementById('pdp-active-color-label');
+      const sizeLabel = document.getElementById('pdp-active-size-label');
+      const priceWrap = document.getElementById('pdp-price-wrap');
+      const mobilePriceWrap = document.getElementById('pdp-mobile-price-wrap');
+      const stockStatusEl = document.getElementById('pdp-stock-status');
+      const optionsSection = document.getElementById('pdp-options-section');
+      const desktopHint = document.getElementById('pdp-selection-hint');
+      const mobileHint = document.getElementById('pdp-mobile-hint');
+      const desktopWa = document.getElementById('pdp-whatsapp-cta') as HTMLAnchorElement | null;
+      const mobileWa = document.getElementById('pdp-mobile-whatsapp-cta') as HTMLAnchorElement | null;
+      const favBtn = document.querySelector<HTMLButtonElement>(`button[data-toggle-favorite="${data.product.id}"]`);
+
+      let selectedColor = '';
+      let selectedSize = '';
+      let currentCanBuy = true;
+
+      const productUrl = new URL(data.product.href, data.siteUrl).toString();
+
+      const clearHints = () => {
+        if (desktopHint) {
+          desktopHint.hidden = true;
+          desktopHint.textContent = '';
+        }
+        if (mobileHint) {
+          mobileHint.hidden = true;
+          mobileHint.textContent = '';
+        }
+      };
+
+      const showHint = (message: string) => {
+        if (desktopHint) {
+          desktopHint.textContent = message;
+          desktopHint.hidden = false;
+        }
+        if (mobileHint) {
+          mobileHint.textContent = message;
+          mobileHint.hidden = false;
+        }
+      };
+
+      const syncSizeButtonAvailability = () => {
+        const store = getCurrentInventoryState();
+
+        sizeButtons.forEach((btn) => {
+          const size = btn.getAttribute('data-pdp-size') || '';
+          const sizeText = btn.querySelector<HTMLElement>('[data-size-text]');
+          const soldTag = btn.querySelector<HTMLElement>('[data-size-sold-tag]');
+          const sizeState = selectedColor
+            ? resolveVariantState(store, data.product, selectedColor, size)
+            : null;
+          const isSoldOut = Boolean(sizeState && !sizeState.canBuy);
+          const isActive = size === selectedSize;
+
+          btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+          btn.setAttribute('data-sold-out', isSoldOut ? 'true' : 'false');
+          btn.setAttribute(
+            'aria-label',
+            isSoldOut ? `Size ${size} — Sold Out` : `Size ${size}`
+          );
+
+          if (sizeText) {
+            sizeText.classList.toggle('line-through', isSoldOut);
+          }
+          if (soldTag) {
+            soldTag.hidden = !isSoldOut;
+          }
+
+          btn.classList.remove(
+            'border-emerald',
+            'bg-emerald',
+            'text-ivory',
+            'border-ink',
+            'bg-ink',
+            'border-ink/20',
+            'border-ink/15',
+            'text-ink',
+            'text-ink-muted/70'
+          );
+
+          if (isActive) {
+            btn.classList.add(
+              isSoldOut ? 'border-ink' : 'border-emerald',
+              isSoldOut ? 'bg-ink' : 'bg-emerald',
+              'text-ivory'
+            );
+          } else if (isSoldOut) {
+            btn.classList.add('border-ink/15', 'text-ink-muted/70');
+          } else {
+            btn.classList.add('border-ink/20', 'text-ink');
+          }
+        });
+      };
+
+      const syncLiveVariantState = () => {
+        const store = getCurrentInventoryState();
+        const state = resolveVariantState(
+          store,
+          data.product,
+          selectedColor || undefined,
+          selectedSize || undefined
+        );
+
+        currentCanBuy = !(selectedColor && selectedSize && !state.canBuy);
+
+        if (priceWrap) {
+          priceWrap.innerHTML = renderPriceMarkup(
+            state,
+            data.currencySymbol,
+            data.currencyLocale,
+            'lg'
+          );
+        }
+        if (mobilePriceWrap) {
+          mobilePriceWrap.innerHTML = renderPriceMarkup(
+            state,
+            data.currencySymbol,
+            data.currencyLocale,
+            'xs'
+          );
+        }
+
+        if (stockStatusEl) {
+          stockStatusEl.textContent = state.statusLabel;
+          stockStatusEl.className = `text-[11px] font-medium tracking-[0.18em] uppercase ${
+            state.statusKind === 'low' || state.statusKind === 'in_stock'
+              ? 'text-emerald'
+              : 'text-ink-muted'
+          }`;
+        }
+
+        syncSizeButtonAvailability();
+
+        const formattedEffective = formatMoney(
+          state.effectivePrice,
+          data.currencySymbol,
+          data.currencyLocale
+        );
+        const parts = [
+          selectedColor ? `Finish: ${selectedColor}` : null,
+          selectedSize ? `Size: ${selectedSize}` : null,
+        ].filter(Boolean);
+        const suffix = parts.length ? ` (${parts.join(', ')})` : '';
+        const msg = `Hello ${data.brandName}, is ${data.product.name} [${data.product.id}]${suffix} — ${formattedEffective} available? ${productUrl}`;
+        const cleanPhone = data.whatsappNumber.replace(/[^\dA-Za-z]/g, '');
+        const url = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`;
+
+        const updateBuyButton = (btn: HTMLAnchorElement | null, isMobileBtn: boolean) => {
+          if (!btn) return;
+          if (!currentCanBuy) {
+            btn.setAttribute('aria-disabled', 'true');
+            btn.removeAttribute('href');
+            btn.textContent = 'Sold Out';
+            btn.className = isMobileBtn
+              ? 'inline-flex items-center justify-center shrink-0 min-h-[46px] px-5 bg-ink/15 text-ink-muted text-[11px] font-medium tracking-[0.18em] uppercase pointer-events-none'
+              : 'inline-flex items-center justify-center w-full min-h-[50px] px-6 bg-ink/15 text-ink-muted text-[11px] font-medium tracking-[0.22em] uppercase pointer-events-none';
+          } else {
+            btn.removeAttribute('aria-disabled');
+            btn.href = url;
+            btn.textContent = 'Buy on WhatsApp';
+            btn.className = isMobileBtn
+              ? 'inline-flex items-center justify-center shrink-0 min-h-[46px] px-5 bg-emerald text-ivory text-[11px] font-medium tracking-[0.18em] uppercase hover:bg-emerald-dark transition-colors'
+              : 'inline-flex items-center justify-center w-full min-h-[50px] px-6 bg-emerald text-ivory text-[11px] font-medium tracking-[0.22em] uppercase hover:bg-emerald-dark transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald';
+          }
+        };
+
+        updateBuyButton(desktopWa, false);
+        updateBuyButton(mobileWa, true);
+
+        if (!currentCanBuy && selectedColor && selectedSize) {
+          showHint('This finish and size is currently sold out.');
+        } else if (selectedColor && selectedSize && currentCanBuy) {
+          clearHints();
+        }
+      };
+
+      const syncFavDataset = () => {
+        if (favBtn) {
+          favBtn.dataset.selectedColor = selectedColor;
+          favBtn.dataset.selectedSize = selectedSize;
+        }
+        window.dispatchEvent(
+          new CustomEvent('luvia:pdp-selection-change', {
+            detail: {
+              id: data.product.id,
+              color: selectedColor,
+              size: selectedSize,
+            },
+          })
+        );
+      };
+
+      const updateSlideIndicators = (activeIdx: number) => {
+        const total = track?.querySelectorAll('[data-gallery-slide]').length || 1;
+        if (slideCounter) {
+          slideCounter.textContent = `${activeIdx + 1} / ${total}`;
+        }
+        dotButtons.forEach((btn, idx) => {
+          const isMatch = idx === activeIdx;
+          btn.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
+          const bar = btn.querySelector<HTMLElement>('[data-dot-bar]');
+          if (bar) {
+            bar.classList.toggle('w-7', isMatch);
+            bar.classList.toggle('bg-emerald', isMatch);
+            bar.classList.toggle('w-4', !isMatch);
+            bar.classList.toggle('bg-ink/25', !isMatch);
+          }
+        });
+      };
+
+      track?.addEventListener(
+        'scroll',
+        () => {
+          const width = track.clientWidth;
+          if (width <= 0) return;
+          const idx = Math.round(track.scrollLeft / width);
+          updateSlideIndicators(idx);
+        },
+        { passive: true }
+      );
+
+      dotButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.getAttribute('data-gallery-dot') || '0');
+          if (!track) return;
+          track.scrollTo({ left: idx * track.clientWidth, behavior: 'smooth' });
+          updateSlideIndicators(idx);
+        });
+      });
+
+      const swapGalleryForColor = (color: string) => {
+        const entry = data.galleries.find((g) => g.color === color);
+        if (!entry) return;
+
+        entry.slides.forEach((slide, idx) => {
+          const img = document.querySelector<HTMLImageElement>(`[data-gallery-img="${idx}"]`);
+          const picture = img?.closest('picture');
+          if (picture) {
+            const source = picture.querySelector('source');
+            if (source) {
+              source.srcset = slide.srcset;
+            }
+          }
+          if (img) {
+            img.src = slide.src;
+            img.srcset = slide.srcset;
+            img.alt = slide.alt;
+          }
+        });
+
+        if (track) {
+          track.scrollTo({ left: 0, behavior: 'auto' });
+        }
+        updateSlideIndicators(0);
+      };
+
+      const applyColor = (color: string) => {
+        selectedColor = color;
+        if (colorLabel) {
+          colorLabel.textContent = color || 'Select a finish';
+          colorLabel.classList.toggle('text-ink', Boolean(color));
+          colorLabel.classList.toggle('text-ink-muted', !color);
+        }
+        colorButtons.forEach((b) => {
+          const match = b.getAttribute('data-pdp-color') === color;
+          b.setAttribute('aria-pressed', match ? 'true' : 'false');
+          b.classList.toggle('border-emerald', match);
+          b.classList.toggle('bg-emerald', match);
+          b.classList.toggle('text-ivory', match);
+          b.classList.toggle('border-ink/20', !match);
+          b.classList.toggle('text-ink', !match);
+        });
+        if (color) swapGalleryForColor(color);
+        clearHints();
+        syncLiveVariantState();
+        syncFavDataset();
+      };
+
+      const applySize = (size: string) => {
+        selectedSize = size;
+        if (sizeLabel) {
+          sizeLabel.textContent = size || 'Select a size';
+          sizeLabel.classList.toggle('text-ink', Boolean(size));
+          sizeLabel.classList.toggle('text-ink-muted', !size);
+        }
+        clearHints();
+        syncLiveVariantState();
+        syncFavDataset();
+      };
+
+      colorButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          applyColor(btn.getAttribute('data-pdp-color') || '');
+        });
+      });
+
+      sizeButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          applySize(btn.getAttribute('data-pdp-size') || '');
+        });
+      });
+
+      const handleBuyClick = (e: MouseEvent, isMobile = false) => {
+        if (!currentCanBuy) {
+          e.preventDefault();
+          return;
+        }
+        if (selectedColor && selectedSize) {
+          clearHints();
+          return;
+        }
+        e.preventDefault();
+        const missingMsg =
+          !selectedColor && !selectedSize
+            ? 'Please choose a finish and size before continuing to WhatsApp.'
+            : !selectedColor
+              ? 'Please choose a finish before continuing to WhatsApp.'
+              : 'Please choose a size before continuing to WhatsApp.';
+        showHint(missingMsg);
+        if (isMobile) {
+          optionsSection?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      };
+
+      desktopWa?.addEventListener('click', (e) => handleBuyClick(e, false));
+      mobileWa?.addEventListener('click', (e) => handleBuyClick(e, true));
+
+      // Auto-select single colour / single size before restoring any saved favorites
+      if (data.product.colors.length === 1) {
+        applyColor(data.product.colors[0]);
+      }
+      if (data.product.sizes.length === 1) {
+        applySize(data.product.sizes[0]);
+      }
+
+      // Restore saved finish/size if already saved in favorites
+      try {
+        const rawFavs = localStorage.getItem('luvia_favorites_v1');
+        const parsedFavs = rawFavs ? JSON.parse(rawFavs) : [];
+        if (Array.isArray(parsedFavs)) {
+          const match = parsedFavs.find(
+            (item) => item && typeof item === 'object' && item.id === data.product.id
+          );
+          if (match) {
+            if (typeof match.color === 'string') applyColor(match.color);
+            if (typeof match.size === 'string') applySize(match.size);
+          }
+        }
+      } catch {
+        // Ignore storage errors
+      }
+
+      // Sync PDP Favorite button label
+      const favLabel = favBtn?.querySelector<HTMLElement>('[data-pdp-fav-label]');
+      const syncPdpFavLabel = () => {
+        if (!favBtn || !favLabel) return;
+        const pressed = favBtn.getAttribute('aria-pressed') === 'true';
+        favLabel.textContent = pressed ? 'Saved in Favorites' : 'Save to Favorites';
+      };
+      if (favBtn) {
+        const observer = new MutationObserver(syncPdpFavLabel);
+        observer.observe(favBtn, { attributes: true, attributeFilter: ['aria-pressed'] });
+        setTimeout(syncPdpFavLabel, 0);
+      }
+
+      // Accessible collapsed-by-default info accordions
+      document.querySelectorAll<HTMLButtonElement>('[data-pdp-accordion-trigger]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const targetId = btn.getAttribute('aria-controls');
+          const panel = targetId ? document.getElementById(targetId) : null;
+          const vLine = btn.querySelector<SVGElement>('[data-plus-vertical]');
+          if (!panel) return;
+          const nextExpanded = btn.getAttribute('aria-expanded') !== 'true';
+          btn.setAttribute('aria-expanded', nextExpanded ? 'true' : 'false');
+          panel.hidden = !nextExpanded;
+          if (vLine) {
+            vLine.style.opacity = nextExpanded ? '0' : '1';
+          }
+        });
+      });
+
+      // Sync immediately & whenever single shared CSV fetch finishes
+      syncLiveVariantState();
+      window.addEventListener('luvia:inventory-ready', syncLiveVariantState);
+    })();
+  </script>
+</BaseLayout>

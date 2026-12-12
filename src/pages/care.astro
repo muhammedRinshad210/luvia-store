@@ -1,0 +1,85 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { siteConfig } from '../config';
+import { carePolicy, shippingReturnsPolicy } from '../data/policies';
+import { buildGeneralWhatsAppUrl } from '../lib/whatsapp';
+
+const whatsappHref = buildGeneralWhatsAppUrl();
+---
+
+<BaseLayout
+  title={`${carePolicy.title} — ${siteConfig.brandName}`}
+  description={`Simple care and storage guidelines for ${siteConfig.brandName} pieces.`}
+>
+  <section class="border-b border-gold/35">
+    <div class="mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-10 xl:px-12 pt-8 pb-16 sm:pt-12 sm:pb-24">
+      <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-[11px] tracking-[0.18em] uppercase text-ink-muted pb-6 border-b border-gold/25">
+        <a href="/" class="inline-flex items-center min-h-[44px] min-w-[44px] hover:text-emerald transition-colors">
+          Home
+        </a>
+        <span aria-hidden="true">/</span>
+        <span class="text-ink">{carePolicy.title}</span>
+      </nav>
+
+      <div class="pt-8 sm:pt-12 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+        <div class="lg:col-span-5 space-y-4">
+          <div class="flex items-center gap-3">
+            <span class="block w-8 h-px bg-gold" aria-hidden="true"></span>
+            <p class="text-[11px] font-medium tracking-[0.22em] uppercase text-gold-text">
+              {carePolicy.eyebrow}
+            </p>
+          </div>
+          <h1 class="font-editorial text-4xl sm:text-5xl font-normal text-ink leading-[1.05]">
+            {carePolicy.title}
+          </h1>
+          <p class="text-sm text-ink-muted leading-relaxed max-w-md">
+            Follow these everyday storage and cleaning notes to keep your pieces looking their best.
+          </p>
+        </div>
+
+        <div class="lg:col-span-7">
+          <ul class="divide-y divide-gold/30 border-y border-gold/30">
+            {carePolicy.items.map((item, idx) => (
+              <li class="py-5 flex items-start gap-4">
+                <span class="text-[11px] font-medium tracking-[0.2em] text-gold-text tabular-nums pt-0.5 shrink-0">
+                  {String(idx + 1).padStart(2, '0')}
+                </span>
+                <p class="text-sm sm:text-base text-ink leading-relaxed">
+                  {item.textBefore}
+                  {item.linkLabel && item.linkHref && (
+                    <a
+                      href={item.linkHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="underline underline-offset-4 decoration-gold/60 text-emerald hover:text-emerald-dark"
+                    >
+                      {item.linkLabel}
+                    </a>
+                  )}
+                  {item.textAfter ?? ''}
+                </p>
+              </li>
+            ))}
+          </ul>
+
+          <div class="pt-8 flex flex-wrap items-center gap-4">
+            <a
+              href={shippingReturnsPolicy.href}
+              class="inline-flex items-center justify-center min-h-[44px] px-6 border border-ink/20 text-ink hover:border-emerald hover:text-emerald text-[11px] font-medium tracking-[0.18em] uppercase transition-colors"
+            >
+              {shippingReturnsPolicy.title}
+            </a>
+            <a
+              href={whatsappHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center justify-center min-h-[44px] px-6 bg-emerald text-ivory hover:bg-emerald-dark text-[11px] font-medium tracking-[0.18em] uppercase transition-colors"
+            >
+              Ask on WhatsApp
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

@@ -1,0 +1,313 @@
+---
+import { getImage } from 'astro:assets';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ProductCard from '../components/ProductCard.astro';
+import { siteConfig } from '../config';
+import {
+  type CategorySlug,
+  getActiveCategories,
+  getCategoryBySlug,
+  getProductsByCategory,
+} from '../lib/products';
+import { resolveEditorialImage } from '../lib/productImages';
+
+export function getStaticPaths() {
+  return getActiveCategories().map((cat) => ({
+    params: { category: cat.slug },
+  }));
+}
+
+const { category } = Astro.params as { category: CategorySlug };
+const activeCategories = getActiveCategories();
+const categoryMeta = getCategoryBySlug(category) ?? activeCategories[0];
+const categoryProducts = getProductsByCategory(category);
+const categoryPlate = resolveEditorialImage(categoryMeta.image);
+const ogImageAsset = categoryPlate
+  ? await getImage({ src: categoryPlate, width: 960, format: 'webp' })
+  : undefined;
+
+const uniqueColors = Array.from(
+  new Set(categoryProducts.flatMap((p) => p.colors))
+);
+
+const priceBrackets = [
+  { id: 'all', label: 'All Prices' },
+  { id: 'under-200', label: 'Under ₹200' },
+  { id: '200-250', label: '₹200 – ₹250' },
+  { id: 'above-250', label: 'Above ₹250' },
+] as const;
+
+const categoryLabel = categoryMeta.label;
+---
+
+<BaseLayout
+  title={`${categoryLabel} — ${siteConfig.brandName}`}
+  description={categoryMeta.blurb}
+  ogTitle={`${categoryMeta.headline} — ${siteConfig.brandName}`}
+  ogDescription={categoryMeta.blurb}
+  ogImage={ogImageAsset?.src}
+>
+  <section class="border-b border-gold/35">
+    <div class="mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-10 xl:px-12 pt-8 pb-10 sm:pt-12 sm:pb-14">
+      <!-- Breadcrumb & Category Switcher -->
+      <div class="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-gold/25">
+        <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-[11px] tracking-[0.18em] uppercase text-ink-muted">
+          <a href="/" class="inline-flex items-center min-h-[44px] min-w-[44px] hover:text-emerald transition-colors">
+            Home
+          </a>
+          <span aria-hidden="true">/</span>
+          <span class="text-ink">{categoryLabel}</span>
+        </nav>
+
+        <div class="flex flex-wrap items-center gap-1 sm:gap-2">
+          {activeCategories.map((cat) => {
+            const active = cat.slug === category;
+            return (
+              <a
+                href={`/${cat.slug}`}
+                aria-current={active ? 'page' : undefined}
+                class:list={[
+                  'inline-flex items-center min-h-[44px] px-3 text-[11px] font-medium tracking-[0.18em] uppercase border-b-2 transition-colors',
+                  active
+                    ? 'border-emerald text-ink'
+                    : 'border-transparent text-ink-muted hover:text-emerald',
+                ]}
+              >
+                {cat.label}
+              </a>
+            );
+          })}
+        </div>
+      </div>
+
+      <!-- Editorial Category Heading -->
+      <div class="pt-8 sm:pt-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
+        <div class="lg:col-span-7 space-y-3">
+          <p class="text-[11px] font-medium tracking-[0.22em] uppercase text-gold-text">
+            {categoryMeta.indexLabel} &mdash; {categoryLabel.toUpperCase()}
+          </p>
+          <h1 class="font-editorial text-4xl sm:text-5xl lg:text-6xl font-normal text-ink">
+            {categoryMeta.headline}
+          </h1>
+          <p class="max-w-lg text-sm sm:text-base text-ink-muted leading-relaxed">
+            {categoryMeta.blurb}
+          </p>
+        </div>
+
+        <div class="lg:col-span-5 lg:text-right">
+          <p id="category-result-count" class="text-[11px] font-medium tracking-[0.2em] uppercase text-ink-muted">
+            {categoryProducts.length} {categoryProducts.length === 1 ? 'piece' : 'pieces'}
+          </p>
+        </div>
+      </div>
+
+      <!-- Filter & Sort Bar -->
+      <div class="mt-8 pt-6 border-t border-ink/10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+        <div class="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 flex-wrap">
+          <!-- Color filter -->
+          <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filter by color">
+            <span class="text-[10px] font-medium tracking-[0.2em] uppercase text-ink-muted mr-1">
+              Finish
+            </span>
+            <button
+              type="button"
+              data-filter-color="all"
+              aria-pressed="true"
+              class="min-h-[44px] px-3.5 text-[11px] font-medium tracking-[0.14em] uppercase border border-emerald bg-emerald text-ivory transition-colors cursor-pointer"
+            >
+              All
+            </button>
+            {uniqueColors.map((color) => (
+              <button
+                type="button"
+                data-filter-color={color.toLowerCase()}
+                aria-pressed="false"
+                class="min-h-[44px] px-3.5 text-[11px] font-medium tracking-[0.14em] uppercase border border-ink/20 text-ink hover:border-emerald transition-colors cursor-pointer"
+              >
+                {color}
+              </button>
+            ))}
+          </div>
+
+          <!-- Price filter -->
+          <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filter by price">
+            <span class="text-[10px] font-medium tracking-[0.2em] uppercase text-ink-muted mr-1">
+              Price
+            </span>
+            {priceBrackets.map((bracket, idx) => (
+              <button
+                type="button"
+                data-filter-price={bracket.id}
+                aria-pressed={idx === 0 ? 'true' : 'false'}
+                class:list={[
+                  'min-h-[44px] px-3.5 text-[11px] font-medium tracking-[0.12em] uppercase border transition-colors cursor-pointer',
+                  idx === 0
+                    ? 'border-emerald bg-emerald text-ivory'
+                    : 'border-ink/20 text-ink hover:border-emerald',
+                ]}
+              >
+                {bracket.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <!-- Price sort -->
+        <div class="flex items-center gap-3 shrink-0">
+          <label for="category-sort" class="text-[10px] font-medium tracking-[0.2em] uppercase text-ink-muted">
+            Sort
+          </label>
+          <select
+            id="category-sort"
+            class="min-h-[44px] px-3.5 bg-ivory border border-ink/25 text-xs tracking-[0.12em] uppercase text-ink focus:outline-none focus:border-emerald cursor-pointer"
+          >
+            <option value="featured">Featured</option>
+            <option value="price-asc">Price: Low to High</option>
+            <option value="price-desc">Price: High to Low</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Product Grid (2 columns mobile, 4 desktop) -->
+  <section class="mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-10 xl:px-12 py-12 sm:py-16">
+    <h2 class="sr-only">{categoryLabel} collection</h2>
+    <div
+      id="category-product-grid"
+      class="grid grid-cols-2 lg:grid-cols-4 gap-x-3.5 gap-y-10 sm:gap-x-6 lg:gap-x-8 lg:gap-y-14"
+    >
+      {categoryProducts.map((product) => (
+        <ProductCard product={product} />
+      ))}
+    </div>
+
+    <div id="category-empty-state" hidden class="py-20 text-center max-w-md mx-auto space-y-5">
+      <p class="text-[11px] font-medium tracking-[0.22em] uppercase text-gold-text">
+        No Matches
+      </p>
+      <h2 class="font-editorial text-3xl text-ink">
+        No pieces match this selection
+      </h2>
+      <p class="text-sm text-ink-muted leading-relaxed">
+        Try clearing the active finish or price filter to browse all {categoryLabel.toLowerCase()} in the current release.
+      </p>
+      <div class="pt-2">
+        <button
+          id="category-reset-filters"
+          type="button"
+          class="inline-flex items-center justify-center min-h-[44px] px-7 bg-emerald text-ivory text-[11px] font-medium tracking-[0.2em] uppercase hover:bg-emerald-dark transition-colors cursor-pointer"
+        >
+          Reset Filters
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    (() => {
+      const grid = document.getElementById('category-product-grid');
+      if (!grid) return;
+
+      const cards = Array.from(grid.querySelectorAll<HTMLElement>('[data-product-card]')).map((el, index) => ({
+        el,
+        index,
+        colors: (el.dataset.productColors || '').split('|').filter(Boolean),
+        price: Number(el.dataset.effectivePrice || '0'),
+      }));
+
+      const colorButtons = document.querySelectorAll<HTMLButtonElement>('[data-filter-color]');
+      const priceButtons = document.querySelectorAll<HTMLButtonElement>('[data-filter-price]');
+      const sortSelect = document.getElementById('category-sort') as HTMLSelectElement | null;
+      const emptyState = document.getElementById('category-empty-state');
+      const countEl = document.getElementById('category-result-count');
+      const resetBtn = document.getElementById('category-reset-filters');
+
+      let activeColor = 'all';
+      let activePrice = 'all';
+      let activeSort = 'featured';
+
+      const matchesPrice = (price: number, bracket: string) => {
+        if (bracket === 'under-200') return price < 200;
+        if (bracket === '200-250') return price >= 200 && price <= 250;
+        if (bracket === 'above-250') return price > 250;
+        return true;
+      };
+
+      const setActiveButtonStyles = (buttons: NodeListOf<HTMLButtonElement>, attr: string, value: string) => {
+        buttons.forEach((btn) => {
+          const isMatch = btn.getAttribute(attr) === value;
+          btn.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
+          btn.classList.toggle('border-emerald', isMatch);
+          btn.classList.toggle('bg-emerald', isMatch);
+          btn.classList.toggle('text-ivory', isMatch);
+          btn.classList.toggle('border-ink/20', !isMatch);
+          btn.classList.toggle('text-ink', !isMatch);
+        });
+      };
+
+      const render = () => {
+        cards.forEach((item) => {
+          const updated = Number(item.el.dataset.effectivePrice || '0');
+          if (updated > 0) item.price = updated;
+        });
+
+        const sorted = [...cards].sort((a, b) => {
+          if (activeSort === 'price-asc') return a.price - b.price;
+          if (activeSort === 'price-desc') return b.price - a.price;
+          return a.index - b.index;
+        });
+
+        let visibleCount = 0;
+        sorted.forEach((item) => {
+          const colorOk = activeColor === 'all' || item.colors.includes(activeColor);
+          const priceOk = matchesPrice(item.price, activePrice);
+          const visible = colorOk && priceOk;
+          item.el.hidden = !visible;
+          if (visible) visibleCount++;
+          grid.appendChild(item.el);
+        });
+
+        if (emptyState) emptyState.hidden = visibleCount > 0;
+        if (countEl) {
+          countEl.textContent = `${visibleCount} ${visibleCount === 1 ? 'piece' : 'pieces'}`;
+        }
+      };
+
+      window.addEventListener('luvia:inventory-ready', () => {
+        render();
+      });
+
+      colorButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeColor = btn.getAttribute('data-filter-color') || 'all';
+          setActiveButtonStyles(colorButtons, 'data-filter-color', activeColor);
+          render();
+        });
+      });
+
+      priceButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activePrice = btn.getAttribute('data-filter-price') || 'all';
+          setActiveButtonStyles(priceButtons, 'data-filter-price', activePrice);
+          render();
+        });
+      });
+
+      sortSelect?.addEventListener('change', () => {
+        activeSort = sortSelect.value || 'featured';
+        render();
+      });
+
+      resetBtn?.addEventListener('click', () => {
+        activeColor = 'all';
+        activePrice = 'all';
+        activeSort = 'featured';
+        if (sortSelect) sortSelect.value = 'featured';
+        setActiveButtonStyles(colorButtons, 'data-filter-color', 'all');
+        setActiveButtonStyles(priceButtons, 'data-filter-price', 'all');
+        render();
+      });
+    })();
+  </script>
+</BaseLayout>

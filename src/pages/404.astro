@@ -1,0 +1,52 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { siteConfig } from '../config';
+import { getActiveCategories, getCategoryBySlug } from '../lib/products';
+
+const activeCategories = getActiveCategories();
+const necklacesCategory = getCategoryBySlug('necklaces') ?? activeCategories[0];
+const necklacesHref = necklacesCategory ? `/${necklacesCategory.slug}` : '/';
+const necklacesLabel = necklacesCategory ? `Browse ${necklacesCategory.label}` : 'Explore Collection';
+---
+
+<BaseLayout
+  title={`Page Not Found — ${siteConfig.brandName}`}
+  description={`The requested page could not be found on ${siteConfig.brandName}.`}
+  robots="noindex, nofollow"
+>
+  <section class="border-b border-gold/35">
+    <div class="mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-10 xl:px-12 py-20 sm:py-28 lg:py-36">
+      <div class="max-w-xl space-y-6">
+        <div class="flex items-center gap-3">
+          <span class="block w-8 h-px bg-gold" aria-hidden="true"></span>
+          <p class="text-[11px] font-medium tracking-[0.22em] uppercase text-ink-muted">
+            404 &mdash; Page Not Found
+          </p>
+        </div>
+
+        <h1 class="font-editorial text-4xl sm:text-6xl font-normal text-ink leading-[1.04]">
+          This piece could not be found.
+        </h1>
+
+        <p class="text-sm sm:text-base text-ink-muted leading-relaxed">
+          The address you followed may be mistyped, or this entry has moved within the {siteConfig.brandName} collection.
+        </p>
+
+        <div class="pt-3 flex flex-col sm:flex-row sm:items-center gap-3.5">
+          <a
+            href="/"
+            class="inline-flex items-center justify-center min-h-[48px] px-8 bg-emerald text-ivory text-[11px] font-medium tracking-[0.22em] uppercase hover:bg-emerald-dark transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald"
+          >
+            Back to Home
+          </a>
+          <a
+            href={necklacesHref}
+            class="inline-flex items-center justify-center min-h-[48px] px-8 border border-emerald text-emerald hover:bg-emerald hover:text-ivory text-[11px] font-medium tracking-[0.22em] uppercase transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald"
+          >
+            {necklacesLabel}
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

@@ -1,0 +1,66 @@
+---
+import { newArrivalsData } from '../data/home';
+import { getActiveCategories, products } from '../lib/products';
+import ProductCard from './ProductCard.astro';
+
+const activeCategories = getActiveCategories();
+const filterTabs = [
+  { slug: 'all', label: 'All' },
+  ...activeCategories.map((cat) => ({
+    slug: cat.slug,
+    label: cat.label,
+  })),
+];
+---
+
+<section id="new-arrivals" aria-labelledby="new-arrivals-heading" class="border-b border-gold/35 scroll-mt-20">
+  <div class="mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-10 xl:px-12 py-16 sm:py-24">
+    <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6 mb-10 sm:mb-14">
+      <div class="space-y-2 max-w-md">
+        <p class="text-[11px] font-medium tracking-[0.22em] uppercase text-gold-text">
+          {newArrivalsData.eyebrow}
+        </p>
+        <h2 id="new-arrivals-heading" class="font-editorial text-3xl sm:text-5xl font-normal text-ink">
+          {newArrivalsData.heading}
+        </h2>
+        <p class="text-sm text-ink-muted leading-relaxed">
+          {newArrivalsData.subtitle}
+        </p>
+      </div>
+
+      <!-- Category filter tabs -->
+      <div
+        role="tablist"
+        aria-label="Filter new arrivals by category"
+        class="flex flex-wrap items-center gap-1 sm:gap-2 border-b border-ink/10 pb-1"
+      >
+        {filterTabs.map((tab, idx) => (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={idx === 0 ? 'true' : 'false'}
+            data-filter-category={tab.slug}
+            class:list={[
+              'min-h-[44px] px-3 sm:px-4 text-[11px] font-medium tracking-[0.18em] uppercase border-b-2 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald',
+              idx === 0
+                ? 'border-emerald text-ink'
+                : 'border-transparent text-ink-muted hover:text-ink',
+            ]}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+    </div>
+
+    <!-- 2 columns on mobile, 4 columns on desktop -->
+    <div
+      id="new-arrivals-grid"
+      class="grid grid-cols-2 lg:grid-cols-4 gap-x-3.5 gap-y-10 sm:gap-x-6 lg:gap-x-8 lg:gap-y-14"
+    >
+      {products.map((product) => (
+        <ProductCard product={product} />
+      ))}
+    </div>
+  </div>
+</section>

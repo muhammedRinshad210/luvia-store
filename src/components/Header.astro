@@ -1,0 +1,213 @@
+---
+import { Picture } from 'astro:assets';
+import { siteConfig } from '../config';
+import { desktopNavItems } from '../data/home';
+import { products } from '../lib/products';
+import { resolveEditorialImage } from '../lib/productImages';
+import { buildGeneralWhatsAppUrl } from '../lib/whatsapp';
+import PriceDisplay from './PriceDisplay.astro';
+
+const navPanels = desktopNavItems.map((item) => {
+  const image = resolveEditorialImage(item.imageFilename);
+  const matchingProducts =
+    item.key === 'all'
+      ? products.slice(0, 4)
+      : products.filter((p) => p.category === item.key);
+  const href = item.key === 'all' ? '/#new-arrivals' : `/${item.key}`;
+
+  return {
+    ...item,
+    href,
+    image,
+    matchingProducts,
+  };
+});
+
+const whatsappHref = buildGeneralWhatsAppUrl();
+---
+
+<header
+  id="site-header"
+  data-scrolled="false"
+  data-dropdown-open="false"
+  class="site-header sticky top-0 z-40 w-full"
+>
+  <div class="mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-10 xl:px-12 h-16 lg:h-[72px] grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+    <!-- Left: Mobile hamburger (<1024px) OR Desktop primary nav (1024px+) -->
+    <div class="flex items-center justify-start min-w-0">
+      <button
+        type="button"
+        data-open-drawer="nav-drawer"
+        aria-label="Open navigation menu"
+        aria-controls="nav-drawer"
+        aria-expanded="false"
+        class="lg:hidden inline-flex items-center justify-center min-h-[44px] min-w-[44px] -ml-2 px-2 text-ink hover:text-emerald transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald"
+      >
+        <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true">
+          <line x1="3" y1="8" x2="21" y2="8" />
+          <line x1="3" y1="16" x2="16" y2="16" />
+        </svg>
+      </button>
+
+      <nav aria-label="Primary navigation" class="hidden lg:flex items-center gap-3 xl:gap-5">
+        {navPanels.map((item) => (
+          <a
+            href={item.href}
+            data-desktop-nav-trigger={item.key}
+            aria-expanded="false"
+            aria-controls="desktop-nav-dropdown"
+            class="inline-flex items-center justify-center min-h-[44px] min-w-[44px] px-2 text-[11px] font-medium tracking-[0.16em] uppercase text-ink hover:text-emerald border-b border-transparent transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald"
+          >
+            {item.label}
+          </a>
+        ))}
+      </nav>
+    </div>
+
+    <!-- Center: Brand wordmark -->
+    <a
+      href="/"
+      class="inline-flex items-center justify-center min-h-[44px] px-2 font-editorial text-lg sm:text-xl xl:text-2xl font-medium tracking-[0.2em] uppercase text-ink hover:text-emerald transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald"
+    >
+      {siteConfig.brandName}
+    </a>
+
+    <!-- Right: Search & Favorites -->
+    <div class="flex items-center justify-end gap-0.5 sm:gap-2 -mr-2">
+      <button
+        type="button"
+        data-open-drawer="search-drawer"
+        aria-label="Search pieces"
+        aria-controls="search-drawer"
+        aria-expanded="false"
+        class="inline-flex items-center justify-center gap-2 min-h-[44px] min-w-[44px] px-2 text-ink hover:text-emerald transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald"
+      >
+        <svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <line x1="16.5" y1="16.5" x2="21" y2="21" />
+        </svg>
+        <span class="hidden xl:inline text-[11px] font-medium tracking-[0.18em] uppercase">Search</span>
+      </button>
+
+      <button
+        type="button"
+        data-open-drawer="favorites-drawer"
+        aria-controls="favorites-drawer"
+        aria-expanded="false"
+        class="relative inline-flex items-center justify-center gap-1.5 min-h-[44px] min-w-[44px] px-2 text-ink hover:text-emerald transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald"
+      >
+        <span class="sr-only">View saved favorites: </span>
+        <svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true">
+          <path d="M12 20.25s-7.5-4.8-7.5-10.2A4.35 4.35 0 0 1 8.85 5.7c1.45 0 2.6.75 3.15 1.85.55-1.1 1.7-1.85 3.15-1.85a4.35 4.35 0 0 1 4.35 4.35c0 5.4-7.5 10.2-7.5 10.2Z" />
+        </svg>
+        <span
+          data-favorites-count
+          class="text-[10px] font-medium tabular-nums tracking-[0.06em] text-emerald min-w-[14px] text-center"
+        >0</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Desktop hover/keyboard editorial dropdown -->
+  <div
+    id="desktop-nav-dropdown"
+    data-open="false"
+    aria-hidden="true"
+    class="desktop-dropdown hidden lg:block absolute left-0 right-0 top-full bg-ivory border-b border-gold/45"
+  >
+    <div class="mx-auto max-w-[1440px] px-10 xl:px-12 py-8">
+      {navPanels.map((panel) => (
+        <div
+          data-desktop-nav-panel={panel.key}
+          hidden
+          class="grid grid-cols-12 gap-8 items-start"
+        >
+          <!-- Editorial intro & link -->
+          <div class="col-span-4 space-y-4 pr-4">
+            <p class="text-[11px] font-medium tracking-[0.22em] uppercase text-gold-text">
+              {panel.indexLabel}
+            </p>
+            <h2 class="font-editorial text-3xl text-ink leading-tight">
+              {panel.headline}
+            </h2>
+            <p class="text-sm text-ink-muted leading-relaxed">
+              {panel.description}
+            </p>
+            <div class="pt-2 flex flex-wrap items-center gap-4">
+              <a
+                href={panel.href}
+                data-dropdown-link
+                class="inline-flex items-center justify-center min-h-[44px] px-5 bg-emerald text-ivory text-[11px] font-medium tracking-[0.18em] uppercase hover:bg-emerald-dark transition-colors"
+              >
+                View {panel.label}
+              </a>
+              <a
+                href={whatsappHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center min-h-[44px] text-[11px] font-medium tracking-[0.16em] uppercase text-emerald underline underline-offset-4 decoration-gold/60 hover:text-emerald-dark"
+              >
+                WhatsApp Desk
+              </a>
+            </div>
+          </div>
+
+          <!-- Curated pieces in category -->
+          <div class="col-span-5 border-l border-gold/25 pl-8">
+            <p class="text-[11px] font-medium tracking-[0.2em] uppercase text-ink-muted mb-3">
+              Featured Pieces
+            </p>
+            <ul class="divide-y divide-ink/10">
+              {panel.matchingProducts.map((product) => (
+                <li>
+                  <a
+                    href={`/product/${product.id}`}
+                    data-dropdown-link
+                    class="w-full min-h-[44px] py-2.5 flex items-baseline justify-between gap-4 text-left hover:text-emerald transition-colors"
+                  >
+                    <span class="font-editorial text-xl text-ink">
+                      <span class="font-sans text-[10px] tracking-[0.18em] uppercase text-gold-text mr-2.5">
+                        {product.id}
+                      </span>
+                      {product.name}
+                    </span>
+                    <div data-card-price={product.id} class="shrink-0">
+                      <PriceDisplay
+                        price={product.price}
+                        offerPrice={product.offerPrice}
+                        size="xs"
+                      />
+                    </div>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <!-- 4:5 Editorial Category Plate -->
+          <div class="col-span-3 flex justify-end">
+            <a
+              href={panel.href}
+              data-dropdown-link
+              aria-label={`Browse ${panel.label}`}
+              class="group block w-44 xl:w-48 aspect-[4/5] bg-ivory-deep overflow-hidden border border-ink/5"
+            >
+              {panel.image ? (
+                <Picture
+                  src={panel.image}
+                  alt={panel.imageAlt}
+                  formats={['webp']}
+                  widths={[240, 384]}
+                  sizes="192px"
+                  loading="eager"
+                  decoding="async"
+                  class="w-full h-full object-cover editorial-image-zoom"
+                />
+              ) : null}
+            </a>
+          </div>
+        </div>
+      ))}
+    </div>
+  </div>
+</header>

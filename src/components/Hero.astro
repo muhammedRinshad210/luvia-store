@@ -1,0 +1,68 @@
+---
+import { Picture } from 'astro:assets';
+import { heroData } from '../data/home';
+import { resolveEditorialImage } from '../lib/productImages';
+
+const heroImage = resolveEditorialImage(heroData.imageFilename);
+---
+
+<section aria-label="Editorial introduction" class="border-b border-gold/35">
+  <div class="mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-10 xl:px-12 pt-6 pb-14 sm:pt-9 sm:pb-18 lg:py-10">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+      <!-- Left column: asymmetric editorial typography -->
+      <div class="lg:col-span-5 space-y-5 sm:space-y-7 editorial-fade">
+        <div class="flex items-center gap-3">
+          <span class="block w-8 h-px bg-gold" aria-hidden="true"></span>
+          <p class="text-[11px] font-medium tracking-[0.22em] uppercase text-ink-muted">
+            {heroData.eyebrow}
+          </p>
+        </div>
+
+        <h1 class="font-editorial text-[40px] sm:text-5xl lg:text-[56px] xl:text-[64px] font-normal leading-[1.03] text-ink">
+          {heroData.headline}
+        </h1>
+
+        <p class="max-w-sm text-sm sm:text-[15px] text-ink-muted leading-relaxed">
+          {heroData.subtitle}
+        </p>
+
+        <div class="pt-1">
+          <a
+            href={heroData.ctaHref}
+            class="inline-flex items-center justify-center min-h-[48px] px-8 bg-emerald text-ivory text-[11px] font-medium tracking-[0.22em] uppercase hover:bg-emerald-dark transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald"
+          >
+            {heroData.ctaLabel}
+          </a>
+        </div>
+      </div>
+
+      <!-- Right column: single large 4:5 lookbook plate -->
+      <div class="lg:col-span-6 lg:col-start-7">
+        <figure class="lg:max-w-[440px] xl:max-w-[515px] lg:ml-auto">
+          <div class="relative aspect-[4/5] w-full bg-ivory-deep overflow-hidden border border-ink/5">
+            {heroImage ? (
+              <Picture
+                src={heroImage}
+                alt={heroData.imageAlt}
+                formats={['webp']}
+                widths={[480, 680, 900]}
+                quality={78}
+                sizes="(max-width: 1023px) 92vw, 515px"
+                loading="eager"
+                fetchpriority="high"
+                class="w-full h-full object-cover object-top"
+              />
+            ) : (
+              <div class="w-full h-full flex items-center justify-center border border-gold/30 text-xs tracking-[0.18em] uppercase text-ink-muted">
+                {heroData.plateCaption}
+              </div>
+            )}
+          </div>
+          <figcaption class="mt-2.5 pr-14 sm:pr-0 text-[10px] tracking-[0.18em] uppercase text-ink-muted">
+            {heroData.plateCaption}
+          </figcaption>
+        </figure>
+      </div>
+    </div>
+  </div>
+</section>

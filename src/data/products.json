@@ -1,0 +1,212 @@
+[
+  {
+    "id": "N003",
+    "name": "Strawberry & Cherry Charm Necklace",
+    "category": "necklaces",
+    "price": 279,
+    "colors": [
+      "Gold"
+    ],
+    "sizes": [
+      "Free Size"
+    ],
+    "images": [
+      "N003-gold-1.jpg",
+      "N003-gold-2.jpg"
+    ],
+    "description": [
+      "Antitarnish",
+      "Hypoallergenic"
+    ],
+    "pieces": 1
+  },
+  {
+    "id": "N002",
+    "name": "Geometric Charm Necklace",
+    "category": "necklaces",
+    "price": 249,
+    "colors": [
+      "Gold"
+    ],
+    "sizes": [
+      "Free Size"
+    ],
+    "images": [
+      "N002-gold-1.jpg"
+    ],
+    "description": [
+      "Antitarnish",
+      "Hypoallergenic"
+    ],
+    "pieces": 1
+  },
+  {
+    "id": "N001",
+    "name": "Bow Pendant Necklace",
+    "category": "necklaces",
+    "price": 149,
+    "colors": [
+      "Gold"
+    ],
+    "sizes": [
+      "Free Size"
+    ],
+    "images": [
+      "N001-gold-1.jpg"
+    ],
+    "description": [
+      "Antitarnish",
+      "Hypoallergenic"
+    ],
+    "pieces": 1
+  },
+  {
+    "id": "B002",
+    "name": "Rainbow Gem Wave Bracelet",
+    "category": "bracelets",
+    "price": 209,
+    "colors": [
+      "Gold"
+    ],
+    "sizes": [
+      "Free Size"
+    ],
+    "images": [
+      "B002-gold-1.jpg"
+    ],
+    "description": [
+      "Antitarnish",
+      "Hypoallergenic",
+      "Adjustable"
+    ],
+    "pieces": 1
+  },
+  {
+    "id": "R001",
+    "name": "Sun & Moon Ring Set",
+    "category": "rings",
+    "price": 229,
+    "colors": [
+      "Gold & Silver"
+    ],
+    "sizes": [
+      "Free Size"
+    ],
+    "images": [
+      "R001-gold-silver-1.jpg"
+    ],
+    "description": [
+      "Antitarnish",
+      "Hypoallergenic",
+      "Adjustable"
+    ],
+    "pieces": 2,
+    "setType": "Pair"
+  },
+  {
+    "id": "N006",
+    "name": "Sun & Moon Pendant Set",
+    "category": "necklaces",
+    "price": 329,
+    "colors": [
+      "Gold & Silver"
+    ],
+    "sizes": [
+      "Free Size"
+    ],
+    "images": [
+      "N006-gold-silver-1.jpg"
+    ],
+    "description": [
+      "Antitarnish",
+      "Hypoallergenic"
+    ],
+    "pieces": 2,
+    "setType": "Pair"
+  },
+  {
+    "id": "B001",
+    "name": "Flower Charm Bracelet",
+    "category": "bracelets",
+    "price": 249,
+    "colors": [
+      "Gold"
+    ],
+    "sizes": [
+      "Free Size"
+    ],
+    "images": [
+      "B001-gold-1.jpg"
+    ],
+    "description": [
+      "Antitarnish",
+      "Hypoallergenic",
+      "Adjustable"
+    ],
+    "pieces": 1
+  },
+  {
+    "id": "B003",
+    "name": "Silver Herringbone Bracelet",
+    "category": "bracelets",
+    "price": 149,
+    "colors": [
+      "Silver"
+    ],
+    "sizes": [
+      "Free Size"
+    ],
+    "images": [
+      "B003-silver-1.jpg"
+    ],
+    "description": [
+      "Antitarnish",
+      "Hypoallergenic",
+      "Adjustable"
+    ],
+    "pieces": 1
+  },
+  {
+    "id": "N004",
+    "name": "Heart Station Necklace",
+    "category": "necklaces",
+    "price": 279,
+    "colors": [
+      "Gold"
+    ],
+    "sizes": [
+      "Free Size"
+    ],
+    "images": [
+      "N004-gold-1.jpg"
+    ],
+    "description": [
+      "Antitarnish",
+      "Hypoallergenic"
+    ],
+    "pieces": 1
+  },
+  {
+    "id": "N005",
+    "name": "Blue Rose Pendant Necklace",
+    "category": "necklaces",
+    "price": 209,
+    "colors": [
+      "Gold"
+    ],
+    "sizes": [
+      "Free Size"
+    ],
+    "images": [
+      "N005-gold-1.jpg",
+      "N005-gold-2.jpg",
+      "N005-gold-3.jpg",
+      "N005-gold-4.jpg"
+    ],
+    "description": [
+      "Antitarnish",
+      "Hypoallergenic"
+    ],
+    "pieces": 1
+  }
+]
