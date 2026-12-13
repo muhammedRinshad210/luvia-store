@@ -23,6 +23,7 @@ import NavDrawer from '../components/NavDrawer.astro';
 import SearchDrawer from '../components/SearchDrawer.astro';
 import FavoritesDrawer from '../components/FavoritesDrawer.astro';
 import ProductQuickView from '../components/ProductQuickView.astro';
+import DeliveryDetailsModal from '../components/DeliveryDetailsModal.astro';
 import Footer from '../components/Footer.astro';
 import FloatingWhatsApp from '../components/FloatingWhatsApp.astro';
 
@@ -152,6 +153,7 @@ const clientCatalog = await Promise.all(
     <SearchDrawer />
     <FavoritesDrawer />
     <ProductQuickView />
+    <DeliveryDetailsModal />
 
     <script
       id="luvia-catalog-data"
@@ -377,10 +379,11 @@ const clientCatalog = await Promise.all(
         const siteFooter = document.getElementById('site-footer');
         let footerVisible = false;
         let activeDrawer: HTMLElement | null = null;
+        let isDeliveryOpen = false;
 
         const syncFloatingWa = () => {
           if (!floatingWa) return;
-          const shouldTuck = footerVisible || Boolean(activeDrawer);
+          const shouldTuck = footerVisible || Boolean(activeDrawer) || isDeliveryOpen;
           floatingWa.dataset.tucked = shouldTuck ? 'true' : 'false';
         };
 
@@ -596,9 +599,255 @@ const clientCatalog = await Promise.all(
           });
         });
 
+        // Delivery Details Modal (ephemeral: never stored anywhere, cleared on close/send)
+        const deliveryModal = document.getElementById('delivery-modal');
+        const deliveryForm = document.getElementById('delivery-details-form') as HTMLFormElement | null;
+        const deliveryName = document.getElementById('delivery-name') as HTMLInputElement | null;
+        const deliveryPhone = document.getElementById('delivery-phone') as HTMLInputElement | null;
+        const deliveryAddress = document.getElementById('delivery-address') as HTMLTextAreaElement | null;
+        const deliveryPincode = document.getElementById('delivery-pincode') as HTMLInputElement | null;
+        const deliveryNameError = document.getElementById('delivery-name-error');
+        const deliveryPhoneError = document.getElementById('delivery-phone-error');
+        const deliveryAddressError = document.getElementById('delivery-address-error');
+        const deliveryPincodeError = document.getElementById('delivery-pincode-error');
+        const deliveryKeralaNote = document.getElementById('delivery-kerala-note');
+        const deliverySkipBtn = document.getElementById('delivery-skip-btn');
+
+        let pendingWaUrl = '';
+        let deliveryReturnFocus: HTMLElement | null = null;
+
+        const setDeliveryFieldError = (
+          field: HTMLInputElement | HTMLTextAreaElement | null,
+          errorEl: HTMLElement | null,
+          msg: string
+        ) => {
+          if (errorEl) {
+            errorEl.textContent = msg;
+            errorEl.hidden = false;
+          }
+          if (field) {
+            field.setAttribute('aria-invalid', 'true');
+            field.classList.add('border-[#8C2424]');
+            field.classList.remove('border-ink/25');
+          }
+        };
+
+        const clearDeliveryFieldError = (
+          field: HTMLInputElement | HTMLTextAreaElement | null,
+          errorEl: HTMLElement | null
+        ) => {
+          if (errorEl) {
+            errorEl.textContent = '';
+            errorEl.hidden = true;
+          }
+          if (field) {
+            field.removeAttribute('aria-invalid');
+            field.classList.remove('border-[#8C2424]');
+            field.classList.add('border-ink/25');
+          }
+        };
+
+        const syncKeralaDeliveryNote = () => {
+          if (!deliveryKeralaNote || !deliveryPincode) return;
+          const pin = deliveryPincode.value.trim().replace(/\s+/g, '');
+          const isOutsideKerala = /^\d{2,6}$/.test(pin) && !/^(67|68|69)/.test(pin);
+          deliveryKeralaNote.hidden = !isOutsideKerala;
+        };
+
+        const clearDeliveryForm = () => {
+          deliveryForm?.reset();
+          clearDeliveryFieldError(deliveryName, deliveryNameError);
+          clearDeliveryFieldError(deliveryPhone, deliveryPhoneError);
+          clearDeliveryFieldError(deliveryAddress, deliveryAddressError);
+          clearDeliveryFieldError(deliveryPincode, deliveryPincodeError);
+          if (deliveryKeralaNote) deliveryKeralaNote.hidden = true;
+        };
+
+        const closeDeliveryModal = (restoreFocus = true) => {
+          if (!deliveryModal || !isDeliveryOpen) return;
+          isDeliveryOpen = false;
+          pendingWaUrl = '';
+          deliveryModal.setAttribute('data-open', 'false');
+          deliveryModal.setAttribute('aria-hidden', 'true');
+          deliveryModal.setAttribute('inert', '');
+          clearDeliveryForm();
+
+          if (activeDrawer) {
+            activeDrawer.removeAttribute('inert');
+            document.body.style.overflow = 'hidden';
+          } else {
+            document.body.style.overflow = '';
+          }
+          syncFloatingWa();
+
+          if (restoreFocus && deliveryReturnFocus) {
+            deliveryReturnFocus.focus();
+          }
+          deliveryReturnFocus = null;
+        };
+
+        const openDeliveryModal = (waUrl: string, trigger?: HTMLElement | null) => {
+          if (!deliveryModal || !waUrl) return;
+          closeDesktopDropdown(false);
+          clearDeliveryForm();
+          pendingWaUrl = waUrl;
+          deliveryReturnFocus = trigger ?? (document.activeElement as HTMLElement | null);
+
+          if (activeDrawer) {
+            activeDrawer.setAttribute('inert', '');
+          }
+
+          deliveryModal.removeAttribute('inert');
+          deliveryModal.setAttribute('aria-hidden', 'false');
+          requestAnimationFrame(() => {
+            deliveryModal.setAttribute('data-open', 'true');
+          });
+          isDeliveryOpen = true;
+          document.body.style.overflow = 'hidden';
+          syncFloatingWa();
+
+          setTimeout(() => {
+            deliveryName?.focus();
+          }, 40);
+        };
+
+        const openWhatsAppUrl = (url: string) => {
+          if (!url) return;
+          const win = window.open(url, '_blank', 'noopener,noreferrer');
+          if (!win) {
+            const tempLink = document.createElement('a');
+            tempLink.href = url;
+            tempLink.target = '_blank';
+            tempLink.rel = 'noopener noreferrer';
+            document.body.appendChild(tempLink);
+            tempLink.click();
+            tempLink.remove();
+          }
+        };
+
+        document.querySelectorAll<HTMLElement>('[data-delivery-close], [data-delivery-backdrop]').forEach((el) => {
+          el.addEventListener('click', () => closeDeliveryModal(true));
+        });
+
+        deliveryName?.addEventListener('input', () => clearDeliveryFieldError(deliveryName, deliveryNameError));
+        deliveryPhone?.addEventListener('input', () => clearDeliveryFieldError(deliveryPhone, deliveryPhoneError));
+        deliveryAddress?.addEventListener('input', () => clearDeliveryFieldError(deliveryAddress, deliveryAddressError));
+        deliveryPincode?.addEventListener('input', () => {
+          clearDeliveryFieldError(deliveryPincode, deliveryPincodeError);
+          syncKeralaDeliveryNote();
+        });
+
+        [deliveryName, deliveryPhone, deliveryAddress, deliveryPincode].forEach((field) => {
+          field?.addEventListener('focus', () => {
+            setTimeout(() => {
+              field.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }, 120);
+          });
+        });
+
+        deliverySkipBtn?.addEventListener('click', () => {
+          const targetUrl = pendingWaUrl;
+          closeDeliveryModal(true);
+          openWhatsAppUrl(targetUrl);
+        });
+
+        deliveryForm?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const name = (deliveryName?.value || '').trim();
+          const rawPhone = (deliveryPhone?.value || '').replace(/[\s-]+/g, '');
+          const address = (deliveryAddress?.value || '').trim();
+          const pincode = (deliveryPincode?.value || '').trim().replace(/\s+/g, '');
+
+          let firstInvalid: HTMLElement | null = null;
+
+          if (!name) {
+            setDeliveryFieldError(deliveryName, deliveryNameError, 'Please enter your full name.');
+            firstInvalid ??= deliveryName;
+          } else {
+            clearDeliveryFieldError(deliveryName, deliveryNameError);
+          }
+
+          if (!/^\d{10}$/.test(rawPhone)) {
+            setDeliveryFieldError(deliveryPhone, deliveryPhoneError, 'Please enter a valid 10-digit phone number.');
+            firstInvalid ??= deliveryPhone;
+          } else {
+            clearDeliveryFieldError(deliveryPhone, deliveryPhoneError);
+          }
+
+          if (!address) {
+            setDeliveryFieldError(deliveryAddress, deliveryAddressError, 'Please enter your delivery address.');
+            firstInvalid ??= deliveryAddress;
+          } else {
+            clearDeliveryFieldError(deliveryAddress, deliveryAddressError);
+          }
+
+          if (!/^\d{6}$/.test(pincode)) {
+            setDeliveryFieldError(deliveryPincode, deliveryPincodeError, 'Please enter a valid 6-digit pincode.');
+            firstInvalid ??= deliveryPincode;
+          } else {
+            clearDeliveryFieldError(deliveryPincode, deliveryPincodeError);
+          }
+
+          syncKeralaDeliveryNote();
+
+          if (firstInvalid) {
+            firstInvalid.focus();
+            firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            return;
+          }
+
+          let finalUrl = pendingWaUrl;
+          try {
+            const parsed = new URL(pendingWaUrl);
+            const baseText = parsed.searchParams.get('text') || '';
+            const detailsBlock = [
+              `Name: ${name}`,
+              `Phone: ${rawPhone}`,
+              `Address: ${address}`,
+              `Pincode: ${pincode}`,
+            ].join('\n');
+            const fullText = baseText ? `${baseText}\n\n${detailsBlock}` : detailsBlock;
+            finalUrl = `${parsed.origin}${parsed.pathname}?text=${encodeURIComponent(fullText)}`;
+          } catch {
+            // Keep existing URL fallback if malformed
+          }
+
+          closeDeliveryModal(true);
+          openWhatsAppUrl(finalUrl);
+        });
+
+        window.addEventListener('luvia:open-delivery-modal', (ev) => {
+          const detail = (ev as CustomEvent<{ waUrl?: string; trigger?: HTMLElement | null }>).detail;
+          if (detail?.waUrl) {
+            openDeliveryModal(detail.waUrl, detail.trigger ?? null);
+          }
+        });
+
         document.addEventListener('keydown', (e) => {
+          if (e.key === 'Tab' && isDeliveryOpen && deliveryModal) {
+            const focusables = Array.from(
+              deliveryModal.querySelectorAll<HTMLElement>(
+                'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+              )
+            ).filter((el) => !el.hidden && el.offsetParent !== null);
+            if (focusables.length > 0) {
+              const first = focusables[0];
+              const last = focusables[focusables.length - 1];
+              if (e.shiftKey && document.activeElement === first) {
+                e.preventDefault();
+                last.focus();
+              } else if (!e.shiftKey && document.activeElement === last) {
+                e.preventDefault();
+                first.focus();
+              }
+            }
+            return;
+          }
           if (e.key === 'Escape') {
-            if (activeDrawer) {
+            if (isDeliveryOpen) {
+              e.preventDefault();
+              closeDeliveryModal(true);
+            } else if (activeDrawer) {
               closeAllDrawers();
             } else if (activeDesktopKey) {
               closeDesktopDropdown(true);
@@ -867,6 +1116,10 @@ const clientCatalog = await Promise.all(
           }
 
           clearFavHint();
+          e.preventDefault();
+          if (favAllWa?.href) {
+            openDeliveryModal(favAllWa.href, favAllWa);
+          }
         });
 
         const renderFavoritesDrawer = () => {
@@ -1027,6 +1280,11 @@ const clientCatalog = await Promise.all(
                   rowHint.hidden = false;
                 }
                 (!entry.color ? colorSelect : sizeSelect)?.focus();
+                return;
+              }
+              e.preventDefault();
+              if (rowBuyLink?.href) {
+                openDeliveryModal(rowBuyLink.href, rowBuyLink);
               }
             });
 
@@ -1277,6 +1535,11 @@ const clientCatalog = await Promise.all(
                     : 'Please choose a size before continuing to WhatsApp.';
               qvHint.hidden = false;
             }
+            return;
+          }
+          e.preventDefault();
+          if (qvWaLink?.href) {
+            openDeliveryModal(qvWaLink.href, qvWaLink);
           }
         });
 

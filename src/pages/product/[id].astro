@@ -833,7 +833,16 @@ const pageDescription = `${product.name} (${product.id}) in ${product.colors.joi
           return;
         }
         if (selectedColor && selectedSize) {
+          e.preventDefault();
           clearHints();
+          const cta = isMobile ? mobileWa : desktopWa;
+          if (cta?.href) {
+            window.dispatchEvent(
+              new CustomEvent('luvia:open-delivery-modal', {
+                detail: { waUrl: cta.href, trigger: cta },
+              })
+            );
+          }
           return;
         }
         e.preventDefault();

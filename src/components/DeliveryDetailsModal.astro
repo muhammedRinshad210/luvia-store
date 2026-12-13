@@ -1,0 +1,159 @@
+<aside
+  id="delivery-modal"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="delivery-modal-title"
+  aria-hidden="true"
+  data-open="false"
+  inert
+  class="editorial-drawer fixed inset-0 z-[60] flex items-end sm:items-center justify-center sm:p-6"
+>
+  <div
+    data-delivery-backdrop
+    class="fixed inset-0 bg-ink/50 touch-none"
+  ></div>
+
+  <div class="drawer-panel-modal relative z-10 w-full max-w-lg bg-ivory border border-gold/45 max-h-[92dvh] flex flex-col">
+    <div class="shrink-0 flex items-start justify-between gap-4 px-5 sm:px-6 pt-4 sm:pt-5 pb-3.5 border-b border-gold/25">
+      <div>
+        <p class="text-[11px] font-medium tracking-[0.22em] uppercase text-gold-text">
+          WhatsApp Order
+        </p>
+        <h2
+          id="delivery-modal-title"
+          class="font-editorial text-2xl sm:text-3xl font-normal text-ink mt-0.5 leading-tight"
+        >
+          Delivery Details
+        </h2>
+      </div>
+      <button
+        type="button"
+        id="delivery-close-btn"
+        data-delivery-close
+        aria-label="Close delivery details"
+        class="inline-flex items-center justify-center min-h-[44px] min-w-[44px] -mr-2 -mt-1 text-ink hover:text-emerald transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald"
+      >
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true">
+          <line x1="5" y1="5" x2="19" y2="19" />
+          <line x1="19" y1="5" x2="5" y2="19" />
+        </svg>
+      </button>
+    </div>
+
+    <form id="delivery-details-form" novalidate class="flex flex-col min-h-0 flex-1">
+      <div class="overflow-y-auto flex-1 min-h-0 overscroll-contain px-5 sm:px-6 py-4 space-y-3.5">
+        <p class="text-sm text-ink-muted leading-relaxed">
+          Add your details below so they appear ready inside your WhatsApp message.
+        </p>
+
+        <div>
+          <label
+            for="delivery-name"
+            class="block text-[11px] font-medium tracking-[0.16em] uppercase text-ink-muted mb-1"
+          >
+            Full name
+          </label>
+          <input
+            id="delivery-name"
+            name="name"
+            type="text"
+            autocomplete="name"
+            required
+            aria-describedby="delivery-name-error"
+            placeholder="Your full name"
+            class="w-full min-h-[44px] px-3.5 bg-ivory border border-ink/25 text-sm text-ink placeholder:text-ink-muted/65 focus:outline-none focus:border-emerald"
+          />
+          <p id="delivery-name-error" role="alert" hidden class="mt-1 text-xs text-[#8C2424]"></p>
+        </div>
+
+        <div>
+          <label
+            for="delivery-phone"
+            class="block text-[11px] font-medium tracking-[0.16em] uppercase text-ink-muted mb-1"
+          >
+            Phone number
+          </label>
+          <input
+            id="delivery-phone"
+            name="phone"
+            type="tel"
+            inputmode="numeric"
+            autocomplete="tel"
+            required
+            aria-describedby="delivery-phone-error"
+            placeholder="10-digit mobile number"
+            class="w-full min-h-[44px] px-3.5 bg-ivory border border-ink/25 text-sm text-ink placeholder:text-ink-muted/65 focus:outline-none focus:border-emerald"
+          />
+          <p id="delivery-phone-error" role="alert" hidden class="mt-1 text-xs text-[#8C2424]"></p>
+        </div>
+
+        <div>
+          <label
+            for="delivery-address"
+            class="block text-[11px] font-medium tracking-[0.16em] uppercase text-ink-muted mb-1"
+          >
+            Delivery address
+          </label>
+          <textarea
+            id="delivery-address"
+            name="address"
+            rows="2"
+            autocomplete="street-address"
+            required
+            aria-describedby="delivery-address-error"
+            placeholder="House name / flat, street, landmark, city"
+            class="w-full min-h-[68px] px-3.5 py-2.5 bg-ivory border border-ink/25 text-sm text-ink placeholder:text-ink-muted/65 focus:outline-none focus:border-emerald resize-y"
+          ></textarea>
+          <p id="delivery-address-error" role="alert" hidden class="mt-1 text-xs text-[#8C2424]"></p>
+        </div>
+
+        <div>
+          <label
+            for="delivery-pincode"
+            class="block text-[11px] font-medium tracking-[0.16em] uppercase text-ink-muted mb-1"
+          >
+            Pincode
+          </label>
+          <input
+            id="delivery-pincode"
+            name="pincode"
+            type="text"
+            inputmode="numeric"
+            maxlength="6"
+            autocomplete="postal-code"
+            required
+            aria-describedby="delivery-pincode-error delivery-kerala-note"
+            placeholder="6-digit pincode"
+            class="w-full min-h-[44px] px-3.5 bg-ivory border border-ink/25 text-sm text-ink placeholder:text-ink-muted/65 focus:outline-none focus:border-emerald"
+          />
+          <p id="delivery-pincode-error" role="alert" hidden class="mt-1 text-xs text-[#8C2424]"></p>
+          <p
+            id="delivery-kerala-note"
+            aria-live="polite"
+            hidden
+            class="mt-1.5 text-xs text-ink bg-ivory-deep border-l-2 border-gold px-3 py-2"
+          >
+            We currently deliver within Kerala only
+          </p>
+        </div>
+      </div>
+
+      <div class="shrink-0 border-t border-gold/25 bg-ivory px-5 sm:px-6 pt-3 pb-[max(0.9rem,env(safe-area-inset-bottom))] space-y-1">
+        <button
+          id="delivery-submit-btn"
+          type="submit"
+          class="inline-flex items-center justify-center w-full min-h-[48px] px-6 bg-emerald text-ivory text-[11px] font-medium tracking-[0.22em] uppercase hover:bg-emerald-dark transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald"
+        >
+          Continue to WhatsApp
+        </button>
+        <button
+          id="delivery-skip-btn"
+          type="button"
+          class="inline-flex items-center justify-center w-full min-h-[44px] px-4 text-[11px] font-medium tracking-[0.14em] uppercase text-ink-muted hover:text-emerald underline underline-offset-4 decoration-gold/60 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald"
+        >
+          Skip, I'll share details in chat
+        </button>
+      </div>
+    </form>
+  </div>
+</aside>
