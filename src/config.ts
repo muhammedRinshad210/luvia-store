@@ -10,6 +10,7 @@ export interface SiteConfig {
   noindex: boolean;
   whatsappNumber: string;
   whatsappNumberAlt: string;
+  catalogCsvUrl: string;
   inventoryCsvUrl: string;
   currencySymbol: string;
   currencyLocale: string;
@@ -25,6 +26,7 @@ export const siteConfig: SiteConfig = {
   noindex: true,
   whatsappNumber: '917034235838',
   whatsappNumberAlt: '919562010176',
+  catalogCsvUrl: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSOlj_uzlxpWmECRuxih8ilsb-lF5j9iJ6MKjNbVFoq5w11_aGp4BayJEsicfst7YDydjJBB07dKY5T/pub?gid=745015185&single=true&output=csv',
   inventoryCsvUrl:
     'https://docs.google.com/spreadsheets/d/e/2PACX-1vSOlj_uzlxpWmECRuxih8ilsb-lF5j9iJ6MKjNbVFoq5w11_aGp4BayJEsicfst7YDydjJBB07dKY5T/pub?gid=1596345590&single=true&output=csv',
   currencySymbol: '₹',
